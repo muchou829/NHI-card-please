@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>請出示健保卡 — 台灣醫院藥師發藥模擬 | 時段一～四</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b63'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%23fff'/%3E%3C/svg%3E" />
+  <meta name="description" content="以台灣醫院門診藥局窗口為背景的第一人稱藥師發藥模擬遊戲，包含藥師報到蓋章、基本資料核對、門診連續處方箋、A/B 雙窗口與一次複數處方關卡。" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Top HUD Bar -->
+  <header id="hud" aria-label="值班狀態列">
+    <div class="hud-left">
+      <div class="hospital-crest" aria-hidden="true">✚</div>
+      <div class="hud-title-group">
+        <h1>
+          臺大醫院總院 門診藥局
+          <span id="hud-pharm-badge" class="pharm-id-badge hidden">藥師</span>
+          <span id="hud-test-badge" class="test-mode-badge hidden">測試模式</span>
+        </h1>
+        <span id="hud-stage-tag" class="stage-tag">時段一（08:00–09:00）｜基本資料核對</span>
+      </div>
+    </div>
+
+    <nav class="hud-nav" aria-label="視角切換">
+      <button id="nav-left" class="nav-pill" type="button" title="移動視角至左方藥籃 (快捷鍵 A / ←)">
+        <span class="nav-arrow">◀</span> 藥籃層架
+      </button>
+      <button id="nav-center" class="nav-pill active" type="button" title="回到中央發藥窗口">
+        發藥窗口
+      </button>
+      <button id="nav-right" class="nav-pill" type="button" title="移動視角至右方電腦與叫號器 (快捷鍵 D / →)">
+        電腦 / 叫號 <span class="nav-arrow">▶</span>
+      </button>
+    </nav>
+
+    <div class="hud-stats">
+      <div class="stat-chip" title="定時補入 3 個號碼至左方藥籃">
+        <span class="stat-label">補藥</span>
+        <span id="hud-refill" class="stat-val">15s</span>
+      </div>
+      <div class="stat-chip" title="目前叫號進度">
+        <span class="stat-label">叫號</span>
+        <span id="hud-called" class="stat-val">未叫號</span>
+      </div>
+      <div class="stat-chip" title="現場排隊等待人數">
+        <span class="stat-label">排隊</span>
+        <span id="hud-queue" class="stat-val">0 人</span>
+      </div>
+      <div class="stat-chip" title="已完成本窗口發藥處方張數">
+        <span class="stat-label">進度</span>
+        <span id="hud-progress" class="stat-val">0 / 15</span>
+      </div>
+      <div class="stat-chip stat-score" title="發藥正確 +10 分；未蓋章／漏發處方倒扣 5 分；退回未到號 +5 分">
+        <span class="stat-label">得分</span>
+        <span id="hud-score" class="stat-val">0</span>
+      </div>
+      <button id="btn-rules" class="icon-btn" type="button" title="查看本時段發藥守則">守則</button>
+      <button id="btn-mute" class="icon-btn" type="button" title="切換音效">音效</button>
+      <button id="btn-settings" class="icon-btn gear-btn" type="button" title="開啟設定與測試模式" aria-label="開啟設定">⚙</button>
+    </div>
+  </header>
+
+  <!-- Main Viewport -->
+  <main id="viewport">
+    <!-- Widened 3x Edge Pan Indicators -->
+    <div id="edge-left" class="edge-zone edge-left edge-wide" aria-hidden="true">
+      <div class="edge-hint">
+        <span class="edge-chevron">◀</span>
+        <span class="edge-label">藥籃</span>
+      </div>
+    </div>
+    <div id="edge-right" class="edge-zone edge-right edge-wide" aria-hidden="true">
+      <div class="edge-hint">
+        <span class="edge-chevron">▶</span>
+        <span class="edge-label">電腦</span>
+      </div>
+    </div>
+
+    <!-- Panoramic 3-Zone World -->
+    <div id="world">
+      <!-- ==================== LEFT PANEL: MEDICINE BASKET RACK ==================== -->
+      <section id="panel-left" class="world-panel" aria-label="左方待領藥藥籃層架">
+        <div class="rack-header">
+          <div class="rack-title">
+            <span class="rack-badge">待領藥區</span>
+            <h2 id="rack-title-text">處方調劑完成藥籃層架</h2>
+          </div>
+          <div class="rack-meta">
+            <span>在架：<strong id="rack-stocked-count">0</strong> 袋（已補 <strong id="rack-total-stocked">0 / 15</strong>）</span>
+            <span class="rack-hint-pill">按住左鍵拖曳藥袋至中央下方桌面後放開｜取出後自動往前遞補</span>
+          </div>
+        </div>
+
+        <div class="rack-cabinet">
+          <div class="shelf-row">
+            <div class="shelf-label">上層</div>
+            <div class="baskets-grid" id="shelf-top"></div>
+          </div>
+          <div class="shelf-row">
+            <div class="shelf-label">下層</div>
+            <div class="baskets-grid" id="shelf-bottom"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CENTER PANEL: WINDOW (TOP 2/3) + DESK (BOTTOM 1/3) ==================== -->
+      <section id="panel-center" class="world-panel" aria-label="發藥窗口與藥師桌面">
+        <div id="counter-zone">
+          <div id="window-glass">
+            <div class="window-signbar">
+              <div class="window-sign-left">
+                <span id="window-num-sign" class="window-num">3 號領藥窗口</span>
+                <span id="window-sub-text" class="window-sub">請備妥臺大醫院門診處方箋及健保卡</span>
+              </div>
+              <div class="window-led-mirror">
+                <span class="led-caption">目前叫號</span>
+                <span id="window-led-num" class="led-digits">--</span>
+              </div>
+            </div>
+
+            <div id="patient-stage">
+              <div id="patient-avatar-wrap" class="patient-empty">
+                <div id="patient-portrait"></div>
+                <div id="patient-queue-badge" class="hidden">領藥人</div>
+              </div>
+
+              <div id="conversation-area">
+                <div id="window-status-line" class="window-status-line">
+                  窗口目前無人，請將視角移至右方使用「電子叫號器」開始叫號。
+                </div>
+                <!-- Pharmacist Dialogue Options -->
+                <div id="dialogue-bar" class="dialogue-bar" aria-label="藥師對話選項">
+                  <button class="dlg-btn" data-action="ask_nhi" type="button">請出示健保卡</button>
+                  <button class="dlg-btn" data-action="reject_credit" type="button">這是信用卡，請出示健保卡</button>
+                  <button class="dlg-btn" data-action="mismatch_nhi" type="button">健保卡資料不符，請換證件</button>
+                  <button id="dlg-ask-slip" class="dlg-btn hidden" data-action="ask_refill_slip" type="button">請出示本次領藥號碼牌／收據</button>
+                  <button id="dlg-ask-rx" class="dlg-btn hidden" data-action="ask_missing_rx" type="button">請出示連續處方箋</button>
+                  <button id="dlg-wrong-window" class="dlg-btn dlg-btn-warn hidden" data-action="wrong_window_b" type="button">您是 B 窗口的號碼，請至 B 窗口領藥</button>
+                  <button class="dlg-btn" data-action="reconfirm_dob" type="button">生日不太對，請再確認一次</button>
+                  <button class="dlg-btn" data-action="not_called" type="button">您的號碼尚未到號，請稍候</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Draggable Countertop Surface -->
+          <div id="counter-surface" aria-label="領藥人文件放置櫃台">
+            <div class="counter-guide-label">櫃台文件區 — 拖曳翻找雜物｜刷條碼後左鍵點處方箋蓋藥師章（誤蓋請長按右鍵 1 秒塗銷）</div>
+            <div id="documents-layer"></div>
+            <div id="laser-beam" class="laser-beam hidden" aria-hidden="true"></div>
+
+            <!-- Floating Countertop Speech Bubbles -->
+            <div id="bubble-patient" class="counter-bubble bubble-patient hidden" aria-live="polite">
+              <div id="bubble-patient-speaker" class="cb-speaker">領藥人</div>
+              <div id="bubble-patient-text" class="cb-text"></div>
+            </div>
+            <div id="bubble-pharmacist" class="counter-bubble bubble-pharmacist hidden" aria-live="polite">
+              <div id="bubble-pharmacist-speaker" class="cb-speaker">藥師</div>
+              <div id="bubble-pharmacist-text" class="cb-text"></div>
+            </div>
+
+            <div id="next-patient-banner" class="next-patient-banner hidden">
+              <span id="next-patient-msg">有領藥人在隊伍中等待</span>
+              <button id="btn-call-next-to-window" class="btn-primary-sm" type="button">請下一位至窗口</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM 1/3: PHARMACIST DESK -->
+        <div id="desk-zone" aria-label="藥師發藥桌面">
+          <div id="desk-tray" class="desk-tray" tabindex="0">
+            <div class="tray-header">
+              <span class="tray-title">待領藥核對區</span>
+              <span id="tray-hint" class="tray-hint">從左方藥籃「按住左鍵拖曳」藥袋至此放開；點擊封面問生日</span>
+            </div>
+            <div id="desk-bags-container" class="desk-bags-container">
+              <div id="tray-empty-placeholder" class="tray-placeholder">
+                拖曳藥袋至此處放開
+              </div>
+            </div>
+          </div>
+
+          <div id="desk-actions">
+            <div class="step-leds" aria-label="目前步驟狀態">
+              <span id="led-scanned" class="step-pill">1. 刷條碼</span>
+              <span id="led-bag" class="step-pill">2. 放藥袋</span>
+              <span id="led-dob" class="step-pill">3. 問生日</span>
+              <span id="led-stamp" class="step-pill">4. 蓋藥師章</span>
+            </div>
+
+            <div class="desk-toggles-row">
+              <button id="toggle-counsel" class="counsel-toggle-btn full-width-toggle" type="button" aria-pressed="false" title="切換是否轉介衛教">
+                <span class="toggle-dot" aria-hidden="true"></span>
+                <span>轉介衛教</span>
+                <span id="counsel-toggle-state" class="toggle-state-tag">關</span>
+              </button>
+              <button id="btn-finish-visit" class="btn-finish-visit hidden" type="button" title="結束此領藥人接待並呼叫下一位（若有未領完處方將倒扣 5 分）">
+                請下一位
+              </button>
+            </div>
+
+            <div class="dispense-split-row">
+              <button id="btn-dispense-return" class="btn-dispense btn-dispense-return" type="button" title="將處方箋歸還病人並完成發藥（適用 1-2、1-3、2-3 連續處方）">
+                歸還處方箋並發藥
+              </button>
+              <button id="btn-dispense-keep" class="btn-dispense btn-dispense-keep" type="button" title="收回留存處方箋並完成發藥（適用一般箋、2-2、3-3 連續處方）">
+                收下處方箋並發藥
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RIGHT PANEL: COMPUTER MONITOR & QUEUE CALLER ==================== -->
+      <section id="panel-right" class="world-panel" aria-label="右方電腦螢幕與電子叫號器">
+        <div class="right-station-layout">
+          <div class="monitor-chassis">
+            <div class="monitor-bezel-top">
+              <span class="monitor-brand">NTUH HIS CLINICAL DISPLAY</span>
+              <span id="monitor-sticky-note" class="monitor-sticky-note">提醒：發錯藥將直接中止時段，請仔細核對號碼與姓名生日！</span>
+            </div>
+
+            <div class="monitor-screen" id="his-screen">
+              <div class="his-topbar">
+                <span class="his-sys-name">臺大醫院總院 HIS 門診藥局發藥系統</span>
+                <span id="his-clock" class="his-clock">08:00:00</span>
+              </div>
+
+              <!-- Duplicate Dispense Scanner Lock Overlay -->
+              <div id="his-duplicate-lock" class="his-lock-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="his-lock-title">
+                <div class="his-lock-dialog">
+                  <div class="his-lock-icon">⚠</div>
+                  <h3 id="his-lock-title">重複領藥警示 — 條碼機已鎖定</h3>
+                  <p id="his-lock-desc">此條碼已完成刷取，重複刷取將導致條碼機與電腦畫面鎖定！</p>
+                  <p id="his-lock-sub" class="his-lock-sub">請先按下「確認」解除鎖定。</p>
+                  <button id="btn-his-unlock" class="btn-his-confirm" type="button">確認（解除條碼機鎖定）</button>
+                </div>
+              </div>
+
+              <!-- Standby View -->
+              <div id="his-standby" class="his-standby">
+                <div class="his-standby-icon">||||| ||| ||||</div>
+                <h3>等待刷取條碼</h3>
+                <p>一般處方箋／連處第 1 次：刷取處方箋<strong>左上角條碼</strong>（勿重複刷藥袋條碼）。</p>
+                <p class="his-standby-sub">連處第 2、3 次：取藥後改刷<strong>藥袋封面左上角條碼</strong>（誤刷處方箋條碼將觸發重複領藥鎖定）。</p>
+              </div>
+
+              <!-- Loaded Patient Record View -->
+              <div id="his-record" class="his-record hidden">
+                <div class="his-patient-banner">
+                  <div id="his-qnum-box" class="his-qnum-box">
+                    <span class="his-qnum-label">領藥號碼</span>
+                    <span id="his-qnum" class="his-qnum-val">01</span>
+                  </div>
+                  <div class="his-patient-grid">
+                    <div class="his-field">
+                      <span class="his-label">病人姓名</span>
+                      <strong id="his-name" class="his-val his-val-lg">--</strong>
+                    </div>
+                    <div class="his-field">
+                      <span class="his-label">出生年月日</span>
+                      <strong id="his-dob" class="his-val his-val-lg">--</strong>
+                    </div>
+                    <div class="his-field">
+                      <span class="his-label">身分證字號</span>
+                      <span id="his-id" class="his-val mono">--</span>
+                    </div>
+                    <div class="his-field">
+                      <span class="his-label">處方類別 / 科別</span>
+                      <span id="his-dept" class="his-val">--</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="his-alerts-row">
+                  <div id="his-warning-box" class="his-status-box status-ok">
+                    <span class="status-title">不可發藥警告</span>
+                    <span id="his-warning-text" class="status-desc">無異常警告 — 可正常發藥</span>
+                  </div>
+                  <div id="his-counsel-box" class="his-status-box status-ok">
+                    <span class="status-title">衛教轉介提示</span>
+                    <span id="his-counsel-text" class="status-desc">無需轉介衛教</span>
+                  </div>
+                </div>
+
+                <div class="his-meds-wrap">
+                  <div class="his-meds-title">處方藥品明細</div>
+                  <table class="his-meds-table">
+                    <thead>
+                      <tr>
+                        <th>藥品名稱</th>
+                        <th>用法用量</th>
+                        <th>總量</th>
+                      </tr>
+                    </thead>
+                    <tbody id="his-meds-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="monitor-bezel-bottom">
+              <span class="power-led"></span>
+              <span id="monitor-stand-label" class="monitor-stand-label">臺大總院藥局工作站 #03</span>
+            </div>
+          </div>
+
+          <!-- Electronic Queue Caller -->
+          <aside id="queue-caller" class="queue-caller" aria-label="電子叫號器">
+            <div id="caller-header-title" class="caller-header">電子叫號器</div>
+            <div class="caller-display">
+              <div class="caller-display-label">目前叫號區段</div>
+              <div id="caller-led" class="caller-led">00</div>
+            </div>
+            <div class="caller-info-grid">
+              <div class="caller-info-row">
+                <span>藥籃最新</span>
+                <strong id="caller-stocked">03 號</strong>
+              </div>
+              <div class="caller-info-row">
+                <span>下一批號</span>
+                <strong id="caller-next-range">01–03</strong>
+              </div>
+              <div class="caller-info-row">
+                <span>排隊人數</span>
+                <strong id="caller-queue-len">0 人</strong>
+              </div>
+            </div>
+            <button id="btn-caller-advance" class="btn-caller-push" type="button">
+              <span class="caller-btn-icon">🔔</span>
+              <span>叫號（下一批）</span>
+            </button>
+            <div id="caller-status-msg" class="caller-status-msg">按下叫號呼叫 01–03 號</div>
+          </aside>
+        </div>
+      </section>
+    </div>
+
+    <!-- Floating Held Medicine Bag(s) Following Mouse -->
+    <div id="held-bag-layer" class="held-bag-layer hidden" aria-live="polite"></div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Audit Citation / Dispense Feedback Popup -->
+    <div id="citation-banner" class="citation-banner hidden" role="status"></div>
+  </main>
+
+  <!-- ==================== INITIAL PHARMACIST REGISTRATION MODAL ==================== -->
+  <div id="modal-login" class="modal-backdrop">
+    <div class="briefing-card login-card">
+      <div class="briefing-header">
+        <div class="briefing-stamp">臺大醫院總院 藥劑部報到</div>
+        <h2>執業藥師登錄與印章製發</h2>
+        <p class="briefing-subtitle">請填寫您的姓名與藥師證書編號，將用於處方箋調劑蓋章</p>
+      </div>
+
+      <div class="briefing-body login-body">
+        <div class="login-grid">
+          <div class="login-fields">
+            <div class="form-group">
+              <label for="input-pharm-name">藥師姓名</label>
+              <input id="input-pharm-name" type="text" maxlength="12" placeholder="例：林宜靜" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="input-pharm-license">藥師證書編號</label>
+              <input id="input-pharm-license" type="text" maxlength="16" placeholder="例：038412 或 藥字第038412號" autocomplete="off" />
+            </div>
+            <div id="login-error-msg" class="login-error hidden">請完整填寫藥師姓名與藥師證書編號</div>
+            <button id="btn-fill-sample" class="btn-link-sample" type="button">快速帶入範例資料</button>
+          </div>
+
+          <div class="stamp-preview-panel">
+            <div class="stamp-preview-label">您的專屬藥師職章預覽</div>
+            <div class="stamp-preview-seal" id="login-stamp-preview">
+              <span class="sp-hosp">臺大醫院藥師</span>
+              <span class="sp-name" id="preview-pharm-name">未填寫</span>
+              <span class="sp-lic" id="preview-pharm-lic">藥字第------號</span>
+              <span class="sp-date">115.12.09</span>
+            </div>
+            <div class="stamp-preview-hint">刷取條碼後，左鍵點擊處方箋即可蓋上此章</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="briefing-footer">
+        <button id="btn-login-submit" class="btn-start" type="button">完成登錄，選擇值班時段</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== START BRIEFING OVERLAY (STAGES 1–4) ==================== -->
+  <div id="modal-start" class="modal-backdrop hidden">
+    <div class="briefing-card start-card-wide">
+      <div class="briefing-header">
+        <div class="briefing-stamp">門診藥局交班單</div>
+        <h2>請出示健保卡 — 醫院藥師發藥模擬</h2>
+        <p id="briefing-pharm-greeting" class="briefing-subtitle">臺大醫院總院 門診領藥窗口｜選擇值班時段</p>
+      </div>
+
+      <div class="briefing-body">
+        <div class="stage-picker stage-picker-4" role="tablist" aria-label="選擇關卡時段">
+          <button id="pick-stage-1" class="stage-pick-btn active" type="button" data-stage="1">
+            <span class="sp-num">時段一</span>
+            <span class="sp-title">基本資料核對</span>
+            <span class="sp-desc">一般箋、同名防呆與蓋章</span>
+          </button>
+          <button id="pick-stage-2" class="stage-pick-btn" type="button" data-stage="2">
+            <span class="sp-num">時段二</span>
+            <span class="sp-title">門診連續處方箋</span>
+            <span class="sp-desc">2/3 次連處、只給號碼單防呆</span>
+          </button>
+          <button id="pick-stage-3" class="stage-pick-btn" type="button" data-stage="3">
+            <span class="sp-num">時段三</span>
+            <span class="sp-title">A、B 雙窗口</span>
+            <span class="sp-desc">A 窗核對、攔截 B 窗誤排</span>
+          </button>
+          <button id="pick-stage-4" class="stage-pick-btn" type="button" data-stage="4">
+            <span class="sp-num">時段四</span>
+            <span class="sp-title">一次複數處方</span>
+            <span class="sp-desc">2～3 張混雜處方與整齊疊藏</span>
+          </button>
+        </div>
+
+        <div id="briefing-stage-1-info" class="briefing-section">
+          <h3>時段一重點規則（發錯藥即遊戲結束！所有對話誤指正將觸發超大委屈框）</h3>
+          <ol class="flow-list">
+            <li>左方藥籃改為<strong>「按住左鍵拖曳拿取、移至下方桌面放開」</strong>；左右視角邊緣轉向判定區已加寬 3 倍。</li>
+            <li>刷取處方箋條碼後可直接左鍵蓋藥師章（未蓋倒扣 5 分）；本時段全數為一般箋，核對後請按<strong>「收下處方箋並發藥」</strong>。</li>
+            <li><strong>重大提醒</strong>：發不正確的藥給領藥人會立即遊戲結束！且任意對話選項若指正錯誤，領藥人都會委屈彈出超大對話框擋住桌面。</li>
+          </ol>
+        </div>
+
+        <div id="briefing-stage-2-info" class="briefing-section hidden">
+          <h3>時段二重點規則：門診連續處方箋（含 10% 只給號碼單不給處方箋！）</h3>
+          <ol class="flow-list">
+            <li>連處第 2、3 次領藥時，有 <strong>10% 機率只給領藥號碼單、不主動交出處方箋</strong>（想騙藥師漏蓋章），請點擊<strong>「請出示連續處方箋」</strong>主動提醒！</li>
+            <li>第 2、3 次領藥須看本次領藥號並改刷<strong>藥袋封面左上角條碼</strong>；慢箋須將藥師章蓋在<strong>當次領藥格內</strong>（誤蓋請長按右鍵 1 秒塗銷）。</li>
+            <li>一般箋／2-2／3-3 按「收下處方箋並發藥」；1-2／1-3／2-3 按「歸還處方箋並發藥」。發錯藥或收／還錯誤均立即遊戲結束！</li>
+          </ol>
+        </div>
+
+        <div id="briefing-stage-3-info" class="briefing-section hidden">
+          <h3>時段三重點規則：A、B 雙窗口（負責 A 窗口 A-01～A-15）</h3>
+          <ol class="flow-list">
+            <li>連處可能跨窗口（第一次在 B、本次在 A 仍須發藥），請一律以<strong>本次領藥號</strong>為準。</li>
+            <li>持 <code>B-xx</code> 領藥號前來時，點選「您是 B 窗口的號碼，請至 B 窗口領藥」（+10 分）。誤將 A 窗口藥發給 B 窗口病人直接遊戲結束！</li>
+            <li>任何對話選項若誤指正，皆會觸發領藥人超大委屈對話框擋住桌面。</li>
+          </ol>
+        </div>
+
+        <div id="briefing-stage-4-info" class="briefing-section hidden">
+          <h3>時段四新增規則：一次複數處方（沒領完所有處方倒扣 5 分！）</h3>
+          <ol class="flow-list">
+            <li><strong>一次 2～3 張處方箋</strong>：隨機混雜一般箋與連續處方箋，90% 同一人、10% 為不同家人（可能漏拿部分健保卡、錯拿健保卡或漏給連處號碼單），窗口也不一定全是 A（混有 B 窗口處方時請先用對話請對方收回 B 處方）。</li>
+            <li><strong>任一張未到號即可退回加分</strong>：只要這組處方中任何一張 A 窗口號碼尚未到號，點「您的號碼尚未到號，請稍候」即可退走加 +5 分！</li>
+            <li><strong>5% 異常整齊疊放</strong>：第一張下方可能完美藏著第 2、3 張處方箋！若只發了第一包，領藥人不會扣分但會留在窗口用<strong>超大對話框</strong>瘋狂質問「為什麼只給一包藥？！」，直到您將後續幾包全數發完為止！</li>
+            <li><strong>計分與規則</strong>：一般情況下若讓領藥人漏領處方會<strong>倒扣 5 分</strong>；若同一病人<strong>同時有需收下與需歸還的處方箋</strong>，按任一顆發藥鈕皆視為正確放行！本關沒有新增強制結束條件（延續發錯藥／單一方向收還錯誤中止）。</li>
+          </ol>
+        </div>
+
+        <div class="briefing-controls-note">
+          <span><strong>視角與取藥：</strong>滑鼠移至左右較寬邊緣自動轉向；左方藥籃<strong>按住左鍵拖曳</strong>藥袋至下方桌面放開。右上角 <code>⚙</code> 可開啟測試模式。</span>
+        </div>
+      </div>
+
+      <div class="briefing-footer settings-footer">
+        <button id="btn-back-login" class="btn-secondary" type="button">修改藥師姓名／證號</button>
+        <button id="btn-start-game" class="btn-start" type="button">開始時段一值班</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RULES REFERENCE MODAL ==================== -->
+  <div id="modal-rules" class="modal-backdrop hidden">
+    <div class="briefing-card modal-compact">
+      <div class="briefing-header">
+        <div class="briefing-stamp">值班守則</div>
+        <h2 id="rules-modal-title">值班核對要點</h2>
+      </div>
+      <div class="briefing-body">
+        <ul id="rules-modal-list" class="rules-list"></ul>
+      </div>
+      <div class="briefing-footer">
+        <button id="btn-close-rules" class="btn-start" type="button">回到發藥窗口</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS & TEST MODE MODAL ==================== -->
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="briefing-card settings-card">
+      <div class="briefing-header">
+        <div class="briefing-stamp">系統設定</div>
+        <h2>遊戲設定與測試模式</h2>
+        <p class="briefing-subtitle">修改藥師職章、切換時段一～四，或開啟測試模式自由調整所有機率與補藥秒數</p>
+      </div>
+
+      <div class="briefing-body settings-body">
+        <div class="setting-pharm-row">
+          <div class="form-group compact">
+            <label for="cfg-pharm-name">藥師姓名</label>
+            <input id="cfg-pharm-name" type="text" maxlength="12" />
+          </div>
+          <div class="form-group compact">
+            <label for="cfg-pharm-license">藥師證書編號</label>
+            <input id="cfg-pharm-license" type="text" maxlength="16" />
+          </div>
+        </div>
+
+        <div class="setting-toggle-row">
+          <div>
+            <strong>選擇關卡時段</strong>
+            <div class="setting-sub">套用並重開本關時將進入所選時段</div>
+          </div>
+          <div class="rx-action-toggle settings-stage-switch stage-switch-4">
+            <button id="cfg-stage-1" class="rx-seg-btn active" type="button" data-cfg-stage="1">時段一</button>
+            <button id="cfg-stage-2" class="rx-seg-btn" type="button" data-cfg-stage="2">時段二</button>
+            <button id="cfg-stage-3" class="rx-seg-btn" type="button" data-cfg-stage="3">時段三</button>
+            <button id="cfg-stage-4" class="rx-seg-btn" type="button" data-cfg-stage="4">時段四</button>
+          </div>
+        </div>
+
+        <div class="setting-toggle-row">
+          <div>
+            <strong>開啟測試模式（Test Mode）</strong>
+            <div class="setting-sub">允許自訂補藥秒數與所有隨機事件出現機率</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="cfg-test-mode" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div id="test-mode-controls" class="test-controls-grid disabled-panel">
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-refill">補充藥籃間隔時間</label>
+              <span class="cfg-val"><strong id="val-refill">15</strong> 秒</span>
+            </div>
+            <input type="range" id="cfg-refill" min="3" max="60" step="1" value="15" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-messy">文件凌亂擺放機率</label>
+              <span class="cfg-val"><strong id="val-messy">33</strong>%</span>
+            </div>
+            <input type="range" id="cfg-messy" min="0" max="100" step="1" value="33" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-missing">未出示健保卡機率</label>
+              <span class="cfg-val"><strong id="val-missing">15</strong>%</span>
+            </div>
+            <input type="range" id="cfg-missing" min="0" max="100" step="1" value="15" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-credit">拿信用卡取代健保卡機率</label>
+              <span class="cfg-val"><strong id="val-credit">15</strong>%</span>
+            </div>
+            <input type="range" id="cfg-credit" min="0" max="100" step="1" value="15" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-mismatch">健保卡資料不符機率</label>
+              <span class="cfg-val"><strong id="val-mismatch">15</strong>%</span>
+            </div>
+            <input type="range" id="cfg-mismatch" min="0" max="100" step="1" value="15" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-clutter">干擾雜物出現機率</label>
+              <span class="cfg-val"><strong id="val-clutter">60</strong>%</span>
+            </div>
+            <input type="range" id="cfg-clutter" min="0" max="100" step="5" value="60" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-clutter-max">干擾雜物最多數量</label>
+              <span class="cfg-val"><strong id="val-clutter-max">3</strong> 個</span>
+            </div>
+            <input type="range" id="cfg-clutter-max" min="0" max="5" step="1" value="3" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-double">藥袋黏住兩袋機率</label>
+              <span class="cfg-val"><strong id="val-double">5</strong>%</span>
+            </div>
+            <input type="range" id="cfg-double" min="0" max="100" step="1" value="5" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-wrong-dob">病人生日答錯機率</label>
+              <span class="cfg-val"><strong id="val-wrong-dob">10</strong>%</span>
+            </div>
+            <input type="range" id="cfg-wrong-dob" min="0" max="100" step="1" value="10" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-immediate">叫號後立即出現機率</label>
+              <span class="cfg-val"><strong id="val-immediate">67</strong>%</span>
+            </div>
+            <input type="range" id="cfg-immediate" min="0" max="100" step="1" value="67" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-early">未到號病人插入排隊機率</label>
+              <span class="cfg-val"><strong id="val-early">45</strong>%</span>
+            </div>
+            <input type="range" id="cfg-early" min="0" max="100" step="5" value="45" />
+          </div>
+
+          <div class="cfg-divider">時段二～四：連續處方、雙窗口與複數處方專屬參數</div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-cont-rate">連續處方箋比例</label>
+              <span class="cfg-val"><strong id="val-cont-rate">80</strong>%</span>
+            </div>
+            <input type="range" id="cfg-cont-rate" min="0" max="100" step="5" value="80" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-refill23">連處為第 2／3 次領藥比例</label>
+              <span class="cfg-val"><strong id="val-refill23">70</strong>%</span>
+            </div>
+            <input type="range" id="cfg-refill23" min="0" max="100" step="5" value="70" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-missing-rx">連處只給號碼單、未給處方箋機率</label>
+              <span class="cfg-val"><strong id="val-missing-rx">10</strong>%</span>
+            </div>
+            <input type="range" id="cfg-missing-rx" min="0" max="100" step="2" value="10" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-ask-slip">需詢問才給本次號碼牌機率</label>
+              <span class="cfg-val"><strong id="val-ask-slip">34</strong>%</span>
+            </div>
+            <input type="range" id="cfg-ask-slip" min="0" max="100" step="2" value="34" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-hidden-slip">本次號碼牌夾在文件中機率</label>
+              <span class="cfg-val"><strong id="val-hidden-slip">33</strong>%</span>
+            </div>
+            <input type="range" id="cfg-hidden-slip" min="0" max="100" step="2" value="33" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-wrong-win">B 窗口誤排／混入機率</label>
+              <span class="cfg-val"><strong id="val-wrong-win">40</strong>%</span>
+            </div>
+            <input type="range" id="cfg-wrong-win" min="0" max="100" step="5" value="40" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-multi-rx">時段四：複數處方（2～3張）機率</label>
+              <span class="cfg-val"><strong id="val-multi-rx">85</strong>%</span>
+            </div>
+            <input type="range" id="cfg-multi-rx" min="0" max="100" step="5" value="85" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-diff-person">時段四：複數處方非同一人機率</label>
+              <span class="cfg-val"><strong id="val-diff-person">10</strong>%</span>
+            </div>
+            <input type="range" id="cfg-diff-person" min="0" max="100" step="5" value="10" />
+          </div>
+
+          <div class="cfg-item">
+            <div class="cfg-label-row">
+              <label for="cfg-stacked-rx">時段四：異常整齊疊放藏處方機率</label>
+              <span class="cfg-val"><strong id="val-stacked-rx">5</strong>%</span>
+            </div>
+            <input type="range" id="cfg-stacked-rx" min="0" max="100" step="5" value="5" />
+          </div>
+
+          <div class="cfg-summary-note" id="cfg-card-sum-note">
+            健保卡正常機率：55%（三項異常合計 45%）
+          </div>
+        </div>
+      </div>
+
+      <div class="briefing-footer settings-footer">
+        <button id="btn-cfg-reset" class="btn-secondary" type="button">恢復預設</button>
+        <div class="settings-footer-right">
+          <button id="btn-cfg-close" class="btn-secondary" type="button">取消</button>
+          <button id="btn-cfg-apply" class="btn-secondary-accent" type="button">套用至本局</button>
+          <button id="btn-cfg-apply-restart" class="btn-start" type="button">套用並重開本關</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FATAL GAME OVER MODAL ==================== -->
+  <div id="modal-gameover" class="modal-backdrop hidden">
+    <div class="briefing-card gameover-card">
+      <div class="briefing-header gameover-header">
+        <div class="briefing-stamp">重大發藥疏失 — 遊戲結束</div>
+        <h2>本時段立即中止</h2>
+        <p id="gameover-subtitle" class="briefing-subtitle">發生最高嚴重度給藥或處方管理疏失</p>
+      </div>
+      <div class="briefing-body">
+        <div id="gameover-reason" class="gameover-reason-box"></div>
+        <p class="gameover-question">是否要重新挑戰本時段？</p>
+      </div>
+      <div class="briefing-footer settings-footer">
+        <button id="btn-go-menu" class="btn-secondary" type="button">返回時段選單</button>
+        <button id="btn-go-retry" class="btn-start btn-danger-retry" type="button">重新挑戰本時段</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STAGE SUMMARY MODAL ==================== -->
+  <div id="modal-summary" class="modal-backdrop hidden">
+    <div class="briefing-card">
+      <div class="briefing-header">
+        <div class="briefing-stamp">值班結算</div>
+        <h2 id="summary-title">發藥績效報告</h2>
+        <p id="summary-grade-line" class="briefing-subtitle">臺大醫院總院 藥劑部品管稽核</p>
+      </div>
+      <div class="briefing-body">
+        <div class="summary-kpis">
+          <div class="kpi-box">
+            <span class="kpi-label">總得分</span>
+            <strong id="sum-score" class="kpi-value">0 分</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">正確發藥</span>
+            <strong id="sum-perfect" class="kpi-value">0 / 15</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">攔截／引導</span>
+            <strong id="sum-caught" class="kpi-value">0 次</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">稽核缺失</span>
+            <strong id="sum-errors" class="kpi-value">0 次</strong>
+          </div>
+        </div>
+
+        <div class="summary-log-wrap">
+          <h3>本時段發藥與引導紀錄</h3>
+          <div id="summary-log-list" class="summary-log-list"></div>
+        </div>
+      </div>
+      <div class="briefing-footer settings-footer">
+        <button id="btn-summary-menu" class="btn-secondary" type="button">切換時段</button>
+        <div class="settings-footer-right">
+          <button id="btn-restart" class="btn-secondary-accent" type="button">重新挑戰本時段</button>
+          <button id="btn-next-stage" class="btn-start" type="button">進入下一時段</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/dialogues.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
