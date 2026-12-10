@@ -104,6 +104,7 @@
 
     currentVisit: null,
     session: null,
+    tutorial: null,        // 教學關狀態（js/tutorial.js 管理）；一般時段為 null
 
     scannerLocked: false,
     heldBags: [],
@@ -148,7 +149,10 @@
   function getRxByKey(key) { return state.rxMap.get(key) || null; }
   function getVisitById(id) { return state.visitMap.get(id) || null; }
   function formatOwnNum(n) { return state.currentStage >= 3 ? `A-${Data.pad2(n)}` : Data.pad2(n); }
-  function activeConfig() { return config.testMode ? config : Data.DEFAULT_CONFIG; }
+  function activeConfig() {
+    const base = config.testMode ? config : Data.DEFAULT_CONFIG;
+    return (state.tutorial && global.PharmacyTutorial) ? global.PharmacyTutorial.applyConfig(base) : base;
+  }
 
   function formatLicenseDisplay(raw) {
     const clean = (raw || '').trim();
@@ -372,6 +376,7 @@
       4: '開始時段四（一次複數處方）值班'
     };
     el['btn-start-game'].textContent = labels[state.selectedStartStage];
+    if (global.PharmacyTutorial) global.PharmacyTutorial.onStagePicked();
   }
 
   // =========================== SETTINGS & TEST MODE UI ===========================
@@ -480,11 +485,13 @@
   }
 
   // =========================== INIT & RESET ===========================
-  function resetGame(stageOverride) {
+  function resetGame(stageOverride, tutorialMode) {
     clearInterval(state.secondTimer);
     clearInterval(state.trickleTimer);
     clearTimeout(state.citationTimer);
     clearTimeout(state.nextPatientTimer);
+
+    state.tutorial = (tutorialMode && global.PharmacyTutorial) ? global.PharmacyTutorial.newState() : null;
 
     if (stageOverride >= 1 && stageOverride <= 4) {
       state.currentStage = stageOverride;
@@ -611,6 +618,8 @@
     const secs = state.elapsedSec % 60;
     el['his-clock'].textContent = `${baseHours[state.currentStage]}:${Data.pad2(mins)}:${Data.pad2(secs)}`;
 
+    if (state.tutorial) { renderHUD(); return; }  // 教學：不補藥、不處理遲到
+
     if (state.stockedCount < STAGE_TOTAL) {
       state.refillCountdown--;
       if (state.refillCountdown <= 0) stockNextBatch(false);
@@ -637,6 +646,7 @@
   }
 
   function maybeInjectBOnlyVisit(forceIfAvailable = false) {
+    if (state.tutorial) return false;
     if (state.currentStage < 3 || state.bOnlyVisits.length === 0) return false;
     const cfg = activeConfig();
     const bProb = Math.max(0, Math.min(1, (cfg.wrongWindowRate ?? 40) / 100));
@@ -713,6 +723,8 @@
       maybeInjectRandomQueueVisit();
     }
 
+    if (state.tutorial) state.waitingQueue.sort();  // 教學：01 號一定先到窗口
+
     showToast(`叮咚！叫號 ${formatOwnNum(from)}–${formatOwnNum(to)}（現場立即前來 ${appearedNow} 組）`);
     renderCallerUI();
     renderHUD();
@@ -720,6 +732,7 @@
   }
 
   function onQueueTrickle() {
+    if (state.tutorial) return;
     if (!state.started || state.paused || state.finished) return;
     if (state.calledMax === 0) return;
 
@@ -746,6 +759,7 @@
   }
 
   function maybeInjectRandomQueueVisit() {
+    if (state.tutorial) return;
     const cfg = activeConfig();
     const earlyProb = Math.max(0, Math.min(1, cfg.earlyPatientRate / 100));
 
@@ -1552,6 +1566,8 @@
       }
       layer.appendChild(sl.dom);
     });
+
+    if (state.tutorial && global.PharmacyTutorial) global.PharmacyTutorial.arrangeDocs(layer);
 
     state.topZIndex = 20 + itemsToPlace.length + slipDoms.length;
   }
@@ -2657,6 +2673,8 @@
       return;
     }
 
+    if (state.tutorial && global.PharmacyTutorial && global.PharmacyTutorial.blockDispense()) return;
+
     const activeAStates = getActiveARxStates();
     const activeARxMap = new Map();
     activeAStates.forEach((rs) => activeARxMap.set(rs.rx.queueNum, rs));
@@ -2864,6 +2882,11 @@
 
     renderAll();
 
+    if (state.tutorial && global.PharmacyTutorial) {
+      global.PharmacyTutorial.finish();
+      return;
+    }
+
     const servedACount = state.aRxList.filter((rx) => rx.served).length;
     if (servedACount >= STAGE_TOTAL) {
       setTimeout(showStageSummary, 1100);
@@ -2991,6 +3014,7 @@
     renderStepLEDs();
     renderEmptyCounterPrompt();
     updateRxStampReadyClasses();
+    if (global.PharmacyTutorial) global.PharmacyTutorial.tick();
   }
 
   // =========================== PANORAMIC CAMERA LOOP (3x WIDENED EDGE-PAN ZONES!) ===========================
@@ -3064,6 +3088,7 @@
     el['nav-right'].classList.toggle('active', state.cameraPos > 0.75);
 
     requestAnimationFrame(cameraLoop);
+    if (global.PharmacyTutorial) global.PharmacyTutorial.tick();
   }
 
   // =========================== GLOBAL EVENT BINDINGS ===========================
@@ -3322,6 +3347,44 @@
   global.PharmacyTemplates = {
     createNtuhPrescriptionEl,
     createRenaiDecoyPrescriptionEl
+  };
+
+  // 教學關（js/tutorial.js）與自動測試用的小介面
+  global.PharmacyGame = {
+    state,
+    config,
+    el,
+    resetGame,
+    renderAll,
+    renderHUD,
+    showToast,
+    formatOwnNum,
+    isBarcodeOccluded,
+    hasValidStampForRx,
+    getActiveARxStates
+  };
+
+  global.__game = {
+    state,
+    config,
+    smoke() {
+      const rsList = state.session ? Object.values(state.session.rxStates) : [];
+      return {
+        stage: state.currentStage,
+        started: state.started,
+        finished: state.finished,
+        cameraPos: Math.round(state.cameraPos * 1000) / 1000,
+        visitNums: state.currentVisit
+          ? state.currentVisit.rxList.filter((rx) => !rx.isBVisitor).map((rx) => rx.queueNum)
+          : null,
+        scanned: rsList.length > 0 && rsList.every((rs) => rs.scanned),
+        stampOk: rsList.length > 0 && rsList.every((rs) => hasValidStampForRx(rs)),
+        deskBags: state.session ? state.session.deskBags.slice() : [],
+        dobAsked: rsList.length > 0 && rsList.every((rs) => rs.dobAsked),
+        score: state.score,
+        tutorialStep: state.tutorial ? state.tutorial.stepId : null
+      };
+    }
   };
 
   document.addEventListener('DOMContentLoaded', () => {
