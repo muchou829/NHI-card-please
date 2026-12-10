@@ -7,6 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b63'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%23fff'/%3E%3C/svg%3E" />
   <meta name="description" content="以台灣醫院門診藥局窗口為背景的第一人稱藥師發藥模擬遊戲，包含藥師報到蓋章、基本資料核對、門診連續處方箋、A/B 雙窗口與一次複數處方關卡。" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="tutorial.css" />
 </head>
 <body>
   <!-- Top HUD Bar -->
@@ -401,7 +402,12 @@
       </div>
 
       <div class="briefing-body">
-        <div class="stage-picker stage-picker-4" role="tablist" aria-label="選擇關卡時段">
+        <div class="stage-picker stage-picker-4 stage-picker-5" role="tablist" aria-label="選擇關卡時段">
+          <button id="pick-tutorial" class="stage-pick-btn" type="button">
+            <span class="sp-num">教學</span>
+            <span class="sp-title">第一次玩建議</span>
+            <span class="sp-desc">跟著亮框發一位病人</span>
+          </button>
           <button id="pick-stage-1" class="stage-pick-btn active" type="button" data-stage="1">
             <span class="sp-num">時段一</span>
             <span class="sp-title">基本資料核對</span>
@@ -422,6 +428,11 @@
             <span class="sp-title">一次複數處方</span>
             <span class="sp-desc">2～3 張混雜處方與整齊疊藏</span>
           </button>
+        </div>
+
+        <div id="briefing-tutorial-info" class="briefing-section hidden">
+          <h3>教學：跟著亮框，從叫號到發藥完整做一次</h3>
+          <p class="tut-brief">只發一位領藥人，不計分；步驟照畫面提示，不必先讀規則。</p>
         </div>
 
         <div id="briefing-stage-1-info" class="briefing-section">
@@ -780,5 +791,6 @@
   <script src="js/dialogues.js"></script>
   <script src="js/data.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/tutorial.js"></script>
 </body>
 </html>
