@@ -150,3 +150,13 @@ body.dragging-bag .tutorial-coach {
   font-weight: 800;
   color: var(--alert-red, #c93b34);
 }
+
+/* 教學中不補藥：藏起停在原處的補藥倒數 */
+body.tutorial-active #caller-status-msg {
+  display: none;
+}
+
+/* :has() 另寫一條：不支援的舊瀏覽器只會略過這條 */
+body.tutorial-active .stat-chip:has(#hud-refill) {
+  display: none;
+}

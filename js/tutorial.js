@@ -374,11 +374,20 @@
     }
   }
 
+  const TUTORIAL_STAGE_TAG = '教學｜時段一流程';
+
   function tick() {
     if (!ui) return;
     const g = G();
     const s = g && g.state;
     const t = s && s.tutorial;
+    // 教學進行中：標題改成「教學」，並藏起教學中不會動的補藥倒數（tutorial.css）
+    const active = !!(t && !t.finished && s.started && !s.finished);
+    document.body.classList.toggle('tutorial-active', active);
+    if (active) {
+      const tag = $('hud-stage-tag');
+      if (tag && tag.textContent !== TUTORIAL_STAGE_TAG) tag.textContent = TUTORIAL_STAGE_TAG;
+    }
     if (!t || t.finished || !s.started || s.paused || s.finished || modalOpen()) {
       if (!ui.coach.classList.contains('hidden')) hideUI();
       return;
@@ -547,6 +556,7 @@
       tick();
     } catch (err) {
       tickFailed = true;
+      document.body.classList.remove('tutorial-active');
       hideUI();
       console.error('[教學] 發生錯誤，教學提示已停止：', err);
     }
