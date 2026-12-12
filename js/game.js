@@ -117,6 +117,7 @@
 
     cameraPos: 0.5,
     cameraTarget: null,
+    prankUpView: false, // 惡搞模式「往上看病人的臉」時為 true（js/prank.js 設定），左右自動轉視角暫停
     mouseX: window.innerWidth * 0.5,
     mouseY: window.innerHeight * 0.5,
     keys: { left: false, right: false },
@@ -541,6 +542,7 @@
 
     state.cameraPos = 0.5;
     state.cameraTarget = null;
+    state.prankUpView = false;
     state.logs = [];
     state.stats = {
       perfectCount: 0,
@@ -3134,14 +3136,14 @@
       const edgeWidth = Math.min(165, vw * 0.13);
       const leftThreshold = edgeWidth;
       const rightThreshold = vw - edgeWidth;
-      const allowEdgePan = !hoveringInteractiveBtn || state.heldBags.length > 0;
+      const allowEdgePan = (!hoveringInteractiveBtn || state.heldBags.length > 0) && !state.prankUpView;
 
       let panVel = 0;
 
-      if (state.keys.left) {
+      if (state.keys.left && !state.prankUpView) {
         state.cameraTarget = null;
         panVel = -1.3;
-      } else if (state.keys.right) {
+      } else if (state.keys.right && !state.prankUpView) {
         state.cameraTarget = null;
         panVel = 1.3;
       } else if (allowEdgePan && state.mouseX < leftThreshold && state.mouseY > 46) {
@@ -3470,6 +3472,7 @@
     visitAllANumsCalled,
     setPatientBubble,
     setPharmacistBubble,
+    buildPatientSVG,
     prankResolveAnomalies,
     prankScareOff,
     prankGameOver

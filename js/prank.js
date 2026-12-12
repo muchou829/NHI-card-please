@@ -233,6 +233,16 @@
     }
   };
 
+  // ================================================================ 臉部素材清單（往上看病人的臉）
+  // 每種長相一筆；images 的 key 是表情：calm／angry／hit／bleeding／aggrieved／scared，value 是圖片路徑（放 img/faces/，
+  // 一般 <img src>，雙擊 file:// 也能載入）。長相條件 gender('M'|'F')、elderly、glasses、mask 沒寫就是「不限」，
+  // 符合條件最多的那一筆優先。清單是空的、或該表情沒有圖片（或圖片載入失敗）時，退回用 SVG 畫。
+  // 格式與檔名規則見 docs/臉部素材規格.md。範例（有圖時照這個格式加進來）：
+  //   { code: 'f-adult', gender: 'F', elderly: false, images: { calm: 'img/faces/f-adult-calm.png', angry: 'img/faces/f-adult-angry.png' } }
+  const PRANK_FACES = [];
+  const FACE_EXPRS = ['calm', 'angry', 'hit', 'bleeding', 'aggrieved', 'scared'];
+  const HIT_FACE_MS = 400; // 剛被揍或砸中的表情維持多久
+
   const C = PRANK_CONFIG;
   const STORAGE_KEY = 'pharmacyPrankMode';
 
@@ -266,7 +276,7 @@
     return { throws: 0, punches: 0, threats: 0, taunts: 0, slams: 0, disputes: 0, bloodPatients: 0, fled: 0, steals: 0, caught: 0, stash: 0, complaint: 0, over: false };
   }
   function freshPatient(key) {
-    return { key, hits: 0, anger: 0, disputed: false, blooded: false, splats: 0 };
+    return { key, hits: 0, anger: 0, disputed: false, blooded: false, splats: 0, upSplats: 0 };
   }
 
   function visitKey() {
@@ -285,6 +295,7 @@
     const key = visitKey();
     if (key !== cur.key) {
       cur = freshPatient(key);
+      hitUntil = 0;
       clearPatientUI();
     }
     const row = $('prank-row');
@@ -292,7 +303,15 @@
       const s = S();
       const ok = !!(s && s.started && !s.finished && s.currentVisit && s.session);
       row.querySelectorAll('button').forEach((b) => { b.disabled = !ok; });
+      const upBar = $('prank-up-bar');
+      if (upBar) {
+        upBar.querySelectorAll('.prank-up-btn').forEach((b) => { b.disabled = !ok; });
+        upBar.querySelectorAll('.prank-item').forEach((n) => n.classList.toggle('prank-item-off', !ok));
+      }
+      // 開了對話框、暫停、結束時自動回到櫃台
+      if (upOpen && (!s || !s.started || s.paused || s.finished || modalOpen())) exitUp();
     }
+    refreshFace();
   }
   function vars() {
     const s = S();
@@ -430,6 +449,7 @@
       scoreChip.parentNode.insertBefore(chip, scoreChip);
     }
 
+    buildUpView();
     syncTimer = setInterval(sync, 250);
   }
 
@@ -440,6 +460,7 @@
     clearInterval(syncTimer);
     syncTimer = null;
     removeGhost();
+    removeUpView();
     window.removeEventListener('pointermove', onDocMove);
     window.removeEventListener('pointerup', onDocUp, true);
     ['prank-tray', 'prank-row', 'prank-avatar-fx', 'prank-hit', 'prank-blood-layer', 'hud-prank-badge', 'hud-complaint', 'hud-stash', 'prank-banner'].forEach((id) => {
@@ -458,6 +479,7 @@
     const stars = document.querySelector('#prank-avatar-fx .prank-stars');
     if (stars) stars.innerHTML = '';
     document.querySelectorAll('#prank-avatar-fx .prank-minisplat').forEach((n) => n.remove());
+    ['prank-up-blood', 'prank-up-stars'].forEach((id) => { const n = $(id); if (n) n.innerHTML = ''; });
   }
 
   function updateStash() {
@@ -508,7 +530,7 @@
   }
 
   function flyFist() {
-    const av = $('patient-avatar-wrap').getBoundingClientRect();
+    const av = targetRect();
     const f = document.createElement('div');
     f.className = 'prank-fist';
     f.textContent = '👊';
@@ -687,6 +709,7 @@
     setAngry();
     spawnStars();
     shakeAvatar(kind === 'punch');
+    upHitFx(kind);
     addComplaint(kind === 'punch' ? C.punch : C.throwHit);
     // cost 模式的好處：砸中或揍下去，委屈大對話框就閉嘴（旗標一起清掉，之後不會再冒出來）
     const s = S();
@@ -694,7 +717,7 @@
 
     let firstBlood = false;
     if (C.bloodEnabled && cur.hits >= C.bloodAfterHits) {
-      if (cur.splats < C.bloodMaxSplats) addSplat();
+      if (cur.splats < C.bloodMaxSplats) { addSplat(); addUpSplat(); }
       $('patient-avatar-wrap').classList.add('prank-bleeding');
       if (!cur.blooded) {
         cur.blooded = true;
@@ -722,8 +745,11 @@
     checkDispute(isCost() && firstBlood);
     if (isCost()) {
       const line = fill(pick(LINES.patient.flee));
+      const leavingVisual = S().currentVisit ? S().currentVisit.visual : null;
+      const leavingBlood = cur.blooded;
       if (G().prankScareOff()) {
         R.fled++;
+        showLeaving(leavingVisual, leavingBlood);
         sync(); // 先換人、清掉舊病人的畫面，再跳橫幅，橫幅才不會被順手收掉
         showBanner('💨 領藥人被嚇跑了', line);
       }
@@ -906,7 +932,7 @@
     window.removeEventListener('pointercancel', onGhostCancel, true);
     document.body.classList.remove('prank-dragging');
     const av = $('patient-avatar-wrap');
-    const r = av ? av.getBoundingClientRect() : null;
+    const r = av ? targetRect() : null;
     sync();
     const pad = 8;
     const hit = !!(r && playable() &&
@@ -951,6 +977,370 @@
     window.addEventListener('pointermove', onGhostMove, true);
     window.addEventListener('pointerup', onGhostUp, true);
     window.addEventListener('pointercancel', onGhostCancel, true);
+  }
+
+  // ================================================================ 往上看病人的臉（第 11 步）
+  // 一層蓋在 #viewport 上（HUD 之下）的大臉畫面。W／↑ 或「▲ 病人」進入，S／↓ 或「▼ 回櫃台」離開；
+  // 往上時 state.prankUpView 為真，game.js 的左右自動轉視角與 A／D、←／→ 暫停。
+  // 臉優先用 PRANK_FACES 的圖片，沒有就用 SVG（buildPatientSVG 放大後疊上表情）。
+  let upOpen = false;
+  let hitUntil = 0;
+  let faceSig = '';
+  let bubbleObserver = null;
+  let upKeyHandler = null;
+
+  function modalOpen() { return !!document.querySelector('.modal-backdrop:not(.hidden)'); }
+
+  // 病人（visual：性別、年長、眼鏡、口罩）對應哪一筆臉；符合的條件最多者優先，沒有就回傳 null（用 SVG）
+  function pickFace(v) {
+    if (!v) return null;
+    let best = null;
+    let bestScore = -1;
+    PRANK_FACES.forEach((f) => {
+      let score = 0;
+      let okAll = true;
+      [['gender', v.gender], ['elderly', !!v.elderly], ['glasses', !!v.glasses], ['mask', !!v.mask]].forEach(([k, val]) => {
+        if (f[k] === undefined) return;
+        if (f[k] === val) score++; else okAll = false;
+      });
+      if (okAll && score > bestScore) { best = f; bestScore = score; }
+    });
+    return best;
+  }
+
+  // 目前該顯示哪種表情；窗口沒人回傳 null
+  function currentExpr() {
+    const s = S();
+    if (!s || !s.currentVisit) return null;
+    if (Date.now() < hitUntil) return 'hit';
+    if (cur.blooded) return 'bleeding';
+    if (s.session && s.session.aggrieved) return 'aggrieved';
+    if (cur.anger > 0 || cur.hits > 0) return 'angry';
+    return 'calm';
+  }
+
+  const NOSE_PATH = 'M35 42 C34 48 34 54 35.5 58 C37 54 37 48 36 42 Z M41 42 C40 48 40 54 41.5 58 C43 54 43 48 42 42 Z';
+  function faceOverlaySVG(v, expr, blooded) {
+    const brow = (d) => `<path d="${d}" stroke="#3a1d16" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+    const angryBrows = brow('M23 29 L35 35 M53 29 L41 35');
+    let g = '';
+    if (expr === 'angry' || expr === 'bleeding') g += angryBrows;
+    else if (expr === 'hit') {
+      g += `<circle cx="31" cy="37" r="3.4" fill="${v.skin}"/><circle cx="45" cy="37" r="3.4" fill="${v.skin}"/>` +
+        '<path d="M28.5 34.5 L33 37 L28.5 39.5 M47.5 34.5 L43 37 L47.5 39.5" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+        angryBrows + (v.mask ? '' : '<ellipse cx="38" cy="50" rx="3.4" ry="4.4" fill="#5a1a14"/>');
+    } else if (expr === 'aggrieved') {
+      g += brow('M24 33 L34 29 M52 33 L42 29') +
+        '<path d="M28 41 C26.5 44 26.5 46 28 47 C29.5 46 29.5 44 28 41 Z M48 41 C46.5 44 46.5 46 48 47 C49.5 46 49.5 44 48 41 Z" fill="#6bb8e8"/>';
+    } else if (expr === 'scared') {
+      g += '<circle cx="31" cy="37" r="3.8" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="45" cy="37" r="3.8" fill="#fff" stroke="#222" stroke-width="1"/>' +
+        '<circle cx="31" cy="37" r="1.2" fill="#222"/><circle cx="45" cy="37" r="1.2" fill="#222"/>' +
+        brow('M25 29 L35 27 M51 29 L41 27') +
+        '<path d="M56 24 C53 29 53 31.5 56 32.5 C59 31.5 59 29 56 24 Z" fill="#6bb8e8"/>';
+    }
+    if (blooded) g += `<path class="prank-up-nose" d="${NOSE_PATH}" fill="#c8141c"/><circle class="prank-up-nose-drop" cx="35.5" cy="60" r="2.2" fill="#c8141c"/>`;
+    return `<svg class="prank-up-overlay" viewBox="10 6 56 56" aria-hidden="true">${g}</svg>`;
+  }
+  function faceBaseSVG(v) {
+    const make = G() && G().buildPatientSVG;
+    if (!make) return '';
+    return make(v).replace(/ width="64" height="64"/, '').replace('viewBox="0 0 76 76"', 'viewBox="10 6 56 56" class="prank-up-base" preserveAspectRatio="xMidYMid meet"');
+  }
+
+  // 組一張臉：有圖用圖，沒圖（或圖載入失敗）退回 SVG
+  function buildFaceEl(v, expr, blooded) {
+    const wrap = document.createElement('div');
+    wrap.className = 'prank-up-facestack';
+    wrap.dataset.expr = expr;
+    const face = pickFace(v);
+    const src = face && face.images ? face.images[expr] : '';
+    const useSvg = () => {
+      wrap.dataset.kind = 'svg';
+      wrap.innerHTML = faceBaseSVG(v) + faceOverlaySVG(v, expr, blooded);
+    };
+    if (src) {
+      wrap.dataset.kind = 'img';
+      wrap.dataset.faceCode = face.code || '';
+      const img = document.createElement('img');
+      img.className = 'prank-up-img';
+      img.alt = '';
+      img.draggable = false;
+      img.addEventListener('error', useSvg);
+      img.src = src;
+      wrap.appendChild(img);
+    } else {
+      useSvg();
+    }
+    return wrap;
+  }
+
+  function refreshFace() {
+    const box = $('prank-up-face');
+    if (!box) return;
+    const s = S();
+    const v = s && s.currentVisit ? s.currentVisit.visual : null;
+    const expr = v ? currentExpr() : null;
+    const sig = expr ? `${visitKey()}|${expr}|${cur.blooded}|${PRANK_FACES.length}` : '';
+    if (sig === faceSig) return;
+    faceSig = sig;
+    box.innerHTML = '';
+    box.dataset.expr = expr || '';
+    $('prank-up').classList.toggle('is-empty', !expr);
+    if (expr) box.appendChild(buildFaceEl(v, expr, cur.blooded));
+  }
+
+  function syncUpBubbles() {
+    [['bubble-patient', 'prank-up-bubble-patient'], ['bubble-pharmacist', 'prank-up-bubble-pharm']].forEach(([src, dst]) => {
+      const a = $(src);
+      const b = $(dst);
+      if (!a || !b) return;
+      b.classList.toggle('hidden', a.classList.contains('hidden'));
+      b.classList.toggle('giant', a.classList.contains('bubble-giant'));
+      b.querySelector('.cb-speaker').textContent = $(src + '-speaker').textContent;
+      b.querySelector('.cb-text').textContent = $(src + '-text').textContent;
+    });
+  }
+
+  function buildUpView() {
+    const up = document.createElement('div');
+    up.id = 'prank-up';
+    up.className = 'prank-up is-empty';
+    up.setAttribute('aria-label', '病人特寫');
+    up.innerHTML =
+      '<div class="prank-up-stage">' +
+      '<div class="prank-up-side prank-up-side-l"><div id="prank-up-bubble-pharm" class="prank-up-bubble prank-up-bubble-pharm hidden"><div class="cb-speaker"></div><div class="cb-text"></div></div></div>' +
+      '<div id="prank-up-facewrap" class="prank-up-facewrap">' +
+      '<div id="prank-up-face" class="prank-up-face"></div>' +
+      '<div id="prank-up-stars" class="prank-up-stars"></div>' +
+      '<button id="prank-up-hit" type="button" class="prank-up-hit" aria-label="揍一拳"></button>' +
+      '</div>' +
+      '<div class="prank-up-side prank-up-side-r"><div id="prank-up-bubble-patient" class="prank-up-bubble prank-up-bubble-patient hidden"><div class="cb-speaker"></div><div class="cb-text"></div></div></div>' +
+      '<div id="prank-up-empty" class="prank-up-empty">窗口目前沒有人</div>' +
+      '<div id="prank-up-blood" class="prank-up-blood" aria-hidden="true"></div>' +
+      '</div>' +
+      '<div id="prank-up-bar" class="prank-up-bar"></div>';
+    $('viewport').appendChild(up);
+
+    const hit = $('prank-up-hit');
+    hit.addEventListener('mousedown', (ev) => ev.preventDefault());
+    hit.addEventListener('click', onAvatarClick);
+
+    const bar = $('prank-up-bar');
+    const items = document.createElement('div');
+    items.className = 'prank-up-items';
+    ITEMS.forEach((it) => {
+      const b = document.createElement('div');
+      b.className = 'prank-item prank-up-item';
+      b.dataset.item = it.id;
+      b.title = it.name;
+      b.innerHTML = it.svg;
+      b.addEventListener('pointerdown', (ev) => startThrow(it, b, ev));
+      items.appendChild(b);
+    });
+    bar.appendChild(items);
+    [['threat', '再鬧我就叫保全喔'], ['taunt', '你很閒喔？後面還有人在排'], ['slam', '拍桌']].forEach(([act, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'prank-btn prank-up-btn';
+      b.dataset.prankAct = act;
+      b.textContent = label;
+      b.disabled = true;
+      b.addEventListener('mousedown', (ev) => ev.preventDefault());
+      b.addEventListener('click', () => doVerbal(act));
+      bar.appendChild(b);
+    });
+    const back = document.createElement('button');
+    back.id = 'prank-up-back';
+    back.type = 'button';
+    back.className = 'prank-up-back';
+    back.textContent = '▼ 回櫃台';
+    back.addEventListener('mousedown', (ev) => ev.preventDefault());
+    back.addEventListener('click', () => exitUp());
+    bar.appendChild(back);
+
+    // 導覽列多一顆「▲ 病人」
+    const pill = document.createElement('button');
+    pill.id = 'nav-up';
+    pill.type = 'button';
+    pill.className = 'nav-pill';
+    pill.title = '往上看病人的臉 (快捷鍵 W / ↑)';
+    pill.textContent = '▲ 病人';
+    pill.addEventListener('click', () => { if (upOpen) exitUp(); else enterUp(); });
+    document.querySelector('.hud-nav').appendChild(pill);
+    // 往上時按左右導覽，等於先回櫃台再轉過去
+    ['nav-left', 'nav-center', 'nav-right'].forEach((id) => {
+      const n = $(id);
+      if (n) n.addEventListener('click', onNavOther);
+    });
+
+    bubbleObserver = new MutationObserver(() => { syncUpBubbles(); refreshFace(); });
+    ['bubble-patient', 'bubble-pharmacist'].forEach((id) => {
+      bubbleObserver.observe($(id), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+    });
+
+    upKeyHandler = (ev) => {
+      if (mode() === 'off' || !built) return;
+      if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const k = ev.key;
+      if (k === 'w' || k === 'W' || k === 'ArrowUp') { if (enterUp()) ev.preventDefault(); }
+      else if (k === 's' || k === 'S' || k === 'ArrowDown') { if (exitUp()) ev.preventDefault(); }
+    };
+    window.addEventListener('keydown', upKeyHandler);
+    // #viewport 是 overflow:hidden，但瀏覽器把元素捲進可視範圍時仍會改它的 scrollLeft，
+    // 整個世界會錯位；惡搞模式下一被捲動就歸零（正常版不加，維持原狀）
+    const vp = $('viewport');
+    if (vp) vp.addEventListener('scroll', resetViewportScroll);
+  }
+  function resetViewportScroll() {
+    const vp = $('viewport');
+    if (vp && (vp.scrollLeft || vp.scrollTop)) { vp.scrollLeft = 0; vp.scrollTop = 0; }
+  }
+  // 往上時按左右導覽：game.js 已經把 cameraTarget 設成要去的位置，這裡只收起往上畫面、不要蓋回置中
+  function onNavOther() { if (upOpen) exitUp(true); }
+
+  function removeUpView() {
+    window.removeEventListener('keydown', upKeyHandler);
+    upKeyHandler = null;
+    const vp = $('viewport');
+    if (vp) vp.removeEventListener('scroll', resetViewportScroll);
+    if (bubbleObserver) { bubbleObserver.disconnect(); bubbleObserver = null; }
+    ['nav-left', 'nav-center', 'nav-right'].forEach((id) => {
+      const n = $(id);
+      if (n) n.removeEventListener('click', onNavOther);
+    });
+    ['prank-up', 'nav-up'].forEach((id) => { const n = $(id); if (n) n.remove(); });
+    upOpen = false;
+    faceSig = '';
+    document.body.classList.remove('prank-up-open');
+    const s = S();
+    if (s) s.prankUpView = false;
+  }
+
+  // 回傳是否真的切換了
+  function enterUp() {
+    const s = S();
+    const layer = $('prank-up');
+    if (!s || !layer || !built || mode() === 'off' || upOpen) return false;
+    if (!s.started || s.paused || s.finished || modalOpen()) return false;
+    if (s.heldBags.length > 0 || s.draggingDoc || ghost) return false;
+    upOpen = true;
+    s.prankUpView = true;
+    s.cameraTarget = 0.5; // 底下的左右視角回到窗口，回來時正好在窗口
+    s.keys.left = false;
+    s.keys.right = false;
+    document.body.classList.add('prank-up-open');
+    $('nav-up').classList.add('active');
+    layer.classList.remove('closing');
+    layer.classList.add('open');
+    anim(layer, [{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], { duration: 300, easing: 'ease-out' });
+    syncUpBubbles();
+    refreshFace();
+    sync();
+    return true;
+  }
+  function exitUp(keepTarget) {
+    const s = S();
+    const layer = $('prank-up');
+    if (!upOpen) { if (s && !layer) s.prankUpView = false; return false; }
+    upOpen = false;
+    if (s) { s.prankUpView = false; if (!keepTarget) s.cameraTarget = 0.5; }
+    document.body.classList.remove('prank-up-open');
+    const pill = $('nav-up');
+    if (pill) pill.classList.remove('active');
+    if (layer) {
+      layer.classList.add('closing');
+      const a = anim(layer, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 300, easing: 'ease-in' });
+      const done = () => { if (!upOpen) layer.classList.remove('open', 'closing'); };
+      if (a) a.onfinish = done; else done();
+    }
+    return true;
+  }
+
+  function targetRect() {
+    if (upOpen) {
+      const w = $('prank-up-facewrap');
+      if (w) return w.getBoundingClientRect();
+    }
+    return $('patient-avatar-wrap').getBoundingClientRect();
+  }
+
+  function shakeFace(strong) {
+    if (!upOpen) return;
+    anim($('prank-up-facewrap'), strong
+      ? [{ transform: 'translateX(0) rotate(0)' }, { transform: 'translateX(46px) rotate(7deg)' }, { transform: 'translateX(-18px) rotate(-3deg)' }, { transform: 'translateX(0) rotate(0)' }]
+      : [{ transform: 'translateX(0)' }, { transform: 'translateX(-18px)' }, { transform: 'translateX(14px)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(0)' }],
+    { duration: strong ? 380 : 320, easing: 'ease-out' });
+  }
+
+  function spawnUpStars() {
+    const box = $('prank-up-stars');
+    if (!box) return;
+    for (let i = 0; i < 7; i++) {
+      const st = document.createElement('span');
+      st.className = 'prank-up-star';
+      st.textContent = i % 2 ? '★' : '✦';
+      box.appendChild(st);
+      const ang = rnd(0, Math.PI * 2);
+      const dist = rnd(70, 150);
+      const a = anim(st, [
+        { transform: 'translate(0,0) scale(0.4)', opacity: 1 },
+        { transform: `translate(${Math.cos(ang) * dist}px,${Math.sin(ang) * dist}px) scale(1.2)`, opacity: 0 }
+      ], { duration: 560, easing: 'ease-out' });
+      if (a) a.onfinish = () => st.remove(); else st.remove();
+    }
+  }
+
+  // 命中時大臉的效果：表情切到 hit、星星、晃動
+  function upHitFx(kind) {
+    hitUntil = Date.now() + HIT_FACE_MS;
+    setTimeout(refreshFace, HIT_FACE_MS + 30);
+    spawnUpStars();
+    shakeFace(kind === 'punch');
+    refreshFace();
+  }
+
+  function addUpSplat() {
+    const layer = $('prank-up-blood');
+    if (!layer) return;
+    const lr = layer.getBoundingClientRect();
+    const fr = $('prank-up-facewrap').getBoundingClientRect();
+    if (!lr.width || !fr.width) return;
+    const avoid = Array.from(document.querySelectorAll('#prank-up-bubble-patient, #prank-up-bubble-pharm'))
+      .filter((n) => !n.classList.contains('hidden'))
+      .map((n) => n.getBoundingClientRect());
+    const size = rnd(fr.width * 0.22, fr.width * 0.42);
+    let x = 0, y = 0, found = false;
+    for (let i = 0; i < 30 && !found; i++) {
+      // 多半濺在臉上，後面幾次放寬到臉的周圍
+      const spread = i < 20 ? 0.9 : 1.3;
+      const cx = fr.left + fr.width * (0.5 + rnd(-0.5, 0.5) * spread) - lr.left;
+      const cy = fr.top + fr.height * (0.5 + rnd(-0.5, 0.5) * spread) - lr.top;
+      x = cx - size / 2;
+      y = cy - size / 2;
+      const pad = size * 0.21;
+      const box = { l: lr.left + x - pad, t: lr.top + y - pad, r: lr.left + x + size + pad, b: lr.top + y + size + pad };
+      found = !avoid.some((a) => box.l < a.right && box.r > a.left && box.t < a.bottom && box.b > a.top);
+    }
+    if (!found) return;
+    const d = document.createElement('div');
+    d.className = 'prank-up-splat';
+    d.style.cssText = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${size.toFixed(0)}px;height:${size.toFixed(0)}px;transform:rotate(${rnd(0, 360).toFixed(0)}deg)`;
+    d.innerHTML = splatSVG();
+    layer.appendChild(d);
+    anim(d, [{ opacity: 0, scale: '0.3' }, { opacity: 0.95, scale: '1.15', offset: 0.6 }, { opacity: 0.95, scale: '1' }], { duration: 260, easing: 'ease-out' });
+    cur.upSplats++;
+  }
+
+  // 被嚇跑：大臉用 scared 表情往右邊滑出去（窗口本身馬上變空）
+  function showLeaving(v, blooded) {
+    const wrap = $('prank-up-facewrap');
+    if (!wrap || !v) return;
+    const el = buildFaceEl(v, 'scared', blooded);
+    el.classList.add('prank-up-leaving');
+    wrap.appendChild(el);
+    const a = anim(el, [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(60%)', opacity: 0 }], { duration: 600, easing: 'ease-in' });
+    if (a) a.onfinish = () => el.remove(); else setTimeout(() => el.remove(), 600);
   }
 
   // ================================================================ 虛構院名（惡搞模式）
@@ -1058,6 +1448,7 @@
 
   // ================================================================ 給 game.js 的掛勾
   function onReset() {
+    exitUpNow();
     R = freshRun();
     cur = freshPatient(null);
     if (stampOriginal !== null) setGameoverStamp(null);
@@ -1078,6 +1469,17 @@
     updateChip();
     updateStash();
     sync();
+  }
+
+  function exitUpNow() {
+    upOpen = false;
+    const s = S();
+    if (s) s.prankUpView = false;
+    document.body.classList.remove('prank-up-open');
+    const layer = $('prank-up');
+    if (layer) layer.classList.remove('open', 'closing');
+    const pill = $('nav-up');
+    if (pill) pill.classList.remove('active');
   }
 
   function onVisitDone(wasPerfect) {
@@ -1160,10 +1562,14 @@
       hits: cur.hits,
       anger: cur.anger,
       disputed: cur.disputed,
-      splats: cur.splats
+      splats: cur.splats,
+      upSplats: cur.upSplats,
+      up: upOpen,
+      faceExpr: currentExpr()
     };
   }
   function setComplaint(n) { R.complaint = n; updateChip(); }
+  function setStash(n) { R.stash = n; updateStash(); } // 測試用
 
   global.PharmacyPrank = {
     config: PRANK_CONFIG,
@@ -1173,7 +1579,13 @@
     onSummary,
     summaryRows,
     runtime,
-    setComplaint
+    setComplaint,
+    setStash,
+    faces: PRANK_FACES,
+    faceExprs: FACE_EXPRS,
+    pickFace,
+    enterUp,
+    exitUp
   };
 
   document.addEventListener('DOMContentLoaded', initPicker);
