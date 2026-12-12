@@ -2717,6 +2717,20 @@
     triggerFatalGameOver(`院長約談｜客訴爆表｜目前累積得分 ${state.score} 分`, reasonText);
   }
 
+  // 惡搞模式戰利品：硬核奧客被物理打服時，手抖掉出一張現金鈔票在櫃台上（原生可拖曳）
+  function prankSpawnCash(denom) {
+    if (!state.currentVisit || !state.session) return null;
+    const bank = denom >= 500
+      ? { denom: 500, zh: '伍佰圓', bg: 'linear-gradient(135deg, #9a6c4f 0%, #7a5038 55%, #b38364 100%)', border: '#593724', serial: 'EF719304GH' }
+      : { denom: 100, zh: '壹佰圓', bg: 'linear-gradient(135deg, #c95a5a 0%, #a93c3f 55%, #d67672 100%)', border: '#7f2629', serial: 'AB482910CD' };
+    const dom = createClutterEl({ id: `loot-${Date.now()}`, type: 'banknote', data: bank });
+    state.topZIndex++;
+    positionDoc(dom, 180 + Math.round(Math.random() * 240), 75 + Math.round(Math.random() * 90), Math.round((Math.random() - 0.5) * 24), state.topZIndex);
+    el['documents-layer'].appendChild(dom);
+    AudioFX.playPaper(0.12);
+    return dom;
+  }
+
   // =========================== DISPENSE VALIDATION, FATAL GAME OVERS & STAGE 4 MULTI-RX ===========================
   function triggerFatalGameOver(subtitleText, reasonText) {
     state.finished = true;
@@ -3483,7 +3497,8 @@
     buildPatientSVG,
     prankResolveAnomalies,
     prankScareOff,
-    prankGameOver
+    prankGameOver,
+    prankSpawnCash
   };
 
   global.__game = {
