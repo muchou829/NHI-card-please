@@ -105,6 +105,8 @@
     currentVisit: null,
     session: null,
     tutorial: null,        // 教學關狀態（js/tutorial.js 管理）；一般時段為 null
+    prankMode: 'off',          // 惡搞模式（js/prank.js 管理）：'off' | 'cost' | 'chaos'
+    selectedPrankMode: 'off',  // 開始畫面選的模式；resetGame 時複製到 prankMode
 
     scannerLocked: false,
     heldBags: [],
@@ -492,6 +494,7 @@
     clearTimeout(state.nextPatientTimer);
 
     state.tutorial = (tutorialMode && global.PharmacyTutorial) ? global.PharmacyTutorial.newState() : null;
+    state.prankMode = (tutorialMode || !global.PharmacyPrank) ? 'off' : state.selectedPrankMode;
 
     if (stageOverride >= 1 && stageOverride <= 4) {
       state.currentStage = stageOverride;
@@ -585,6 +588,7 @@
     showToast(
       (config.testMode ? '【測試模式】' : '') + `${names[state.currentStage]}開始！請右移視角按電子叫號器呼叫 ${formatOwnNum(1)}–${formatOwnNum(3)}。`
     );
+    if (global.PharmacyPrank) global.PharmacyPrank.onReset();
   }
 
   function stockNextBatch(isInitial = false) {
@@ -2614,6 +2618,101 @@
     }
   }
 
+  // =========================== PRANK MODE HOOKS (js/prank.js) ===========================
+  // 惡搞模式「威脅」：一次修好所有能靠對話按鈕修正的異常；不加分、不計入 stats.caught*。回傳修了幾件。
+  function prankResolveAnomalies() {
+    if (!state.currentVisit || !state.session) return 0;
+    const s = state.session;
+    let fixed = 0;
+
+    Object.values(s.ownerStates).forEach((os) => {
+      if (os.cardState === 'missing' || os.cardState === 'credit_card' || os.cardState === 'mismatch') {
+        os.cardState = 'valid';
+        replaceOrSpawnValidCardForOwner(os.owner);
+        fixed++;
+      }
+    });
+
+    getActiveRxStates().filter((rs) => rs.rx.isRefill23 && rs.refillSlipState === 'need_ask').forEach((rs, idx) => {
+      rs.refillSlipState = 'provided';
+      const slipEl = createRefillSlipEl(rs.rx.refillSlip, rs.rx.patientKey);
+      state.topZIndex++;
+      positionDoc(slipEl, 100 + idx * 160, 142, -2, state.topZIndex);
+      el['documents-layer'].appendChild(slipEl);
+      fixed++;
+    });
+
+    const missingRxList = getActiveRxStates().filter((rs) => rs.missingRx);
+    missingRxList.forEach((rs, idx) => {
+      rs.missingRx = false;
+      const rxEl = createNtuhPrescriptionEl(rs.rx, el['documents-layer'].querySelectorAll('.doc-ntuh-rx').length === 0);
+      state.topZIndex++;
+      positionDoc(rxEl, 240 + idx * 40, 26 + idx * 20, 0, state.topZIndex);
+      el['documents-layer'].appendChild(rxEl);
+      fixed++;
+    });
+    if (missingRxList.length > 0) updateRxStampReadyClasses();
+
+    Object.values(s.rxStates).filter((rs) => rs.dobAsked && rs.rx.wrongBirthdayFirst && !rs.dobReconfirmed).forEach((rs) => {
+      rs.dobReconfirmed = true;
+      fixed++;
+    });
+
+    if (fixed > 0) {
+      AudioFX.playPaper(0.1);
+      renderStepLEDs();
+    }
+    return fixed;
+  }
+
+  // 惡搞模式「嚇跑」：只對本來就該請走的病人（未到號、純 B 窗口）有效；0 分、不計 stats。回傳是否真的請走。
+  function prankScareOff() {
+    if (!state.currentVisit || !state.session) return false;
+    const v = state.currentVisit;
+    const s = state.session;
+    const activeA = getActiveARxStates();
+    const activeB = getActiveBRxStates();
+    const uncalledA = activeA.filter((rs) => rs.rx.queueNum > state.calledMax);
+    const pureB = activeB.length > 0 && activeA.length === 0;
+    if (uncalledA.length === 0 && !pureB) return false;
+
+    const firstRx = (activeA[0] || activeB[0]).rx;
+    const labels = (uncalledA.length > 0 ? uncalledA : activeB).map((rs) => rs.rx.queueLabel).join('、');
+
+    if (uncalledA.length > 0) {
+      state.earlySentBack.add(v.visitId);
+    } else {
+      activeB.forEach((rs) => {
+        rs.bDismissed = true;
+        rs.rx.served = true;
+      });
+      v.completed = true;
+    }
+    if (s.deskBags.length > 0) {
+      s.deskBags.forEach((n) => insertIntoRackSorted(n));
+      s.deskBags = [];
+    }
+    if (state.heldBags.length > 0) returnHeldBagsToRack();
+
+    state.logs.push({
+      ok: false,
+      text: `${labels} ${firstRx.name} — 被你嚇跑了（沒有加分）`,
+      pts: '0'
+    });
+
+    state.currentVisit = null;
+    state.session = null;
+    el['documents-layer'].innerHTML = '';
+    renderAll();
+    tryInviteNextVisit();
+    return true;
+  }
+
+  // 惡搞模式「客訴爆表」結束
+  function prankGameOver(reasonText) {
+    triggerFatalGameOver(`院長約談｜客訴爆表｜目前累積得分 ${state.score} 分`, reasonText);
+  }
+
   // =========================== DISPENSE VALIDATION, FATAL GAME OVERS & STAGE 4 MULTI-RX ===========================
   function triggerFatalGameOver(subtitleText, reasonText) {
     state.finished = true;
@@ -2882,6 +2981,9 @@
 
     renderAll();
 
+    const lastLog = state.logs[state.logs.length - 1];
+    if (global.PharmacyPrank) global.PharmacyPrank.onVisitDone(!!(lastLog && lastLog.ok));
+
     if (state.tutorial && global.PharmacyTutorial) {
       global.PharmacyTutorial.finish();
       return;
@@ -2955,6 +3057,7 @@
       el['btn-next-stage'].classList.add('hidden');
     }
 
+    if (global.PharmacyPrank) global.PharmacyPrank.onSummary();
     el['modal-summary'].classList.remove('hidden');
   }
 
@@ -3361,7 +3464,15 @@
     formatOwnNum,
     isBarcodeOccluded,
     hasValidStampForRx,
-    getActiveARxStates
+    getActiveARxStates,
+    getActiveRxStates,
+    getActiveBRxStates,
+    visitAllANumsCalled,
+    setPatientBubble,
+    setPharmacistBubble,
+    prankResolveAnomalies,
+    prankScareOff,
+    prankGameOver
   };
 
   global.__game = {

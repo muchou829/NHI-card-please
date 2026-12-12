@@ -1,0 +1,144 @@
+/* 惡搞模式（js/prank.js）專用樣式。正常版與教學關不會建立這些元素，這裡不影響原本畫面。 */
+
+/* ---------- 開始畫面的模式選擇 ---------- */
+.prank-mode-picker {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 10px;
+}
+.prank-mode-picker.hidden { display: none !important; }
+.prank-mode-picker .stage-pick-btn { align-items: center; padding: 9px 12px; }
+.prank-mode-picker .stage-pick-btn[data-prank-mode="cost"].active {
+  border-color: #b4532a;
+  background: #fff1e8;
+  box-shadow: 0 0 0 2px rgba(180, 83, 42, 0.2);
+}
+.prank-mode-picker .stage-pick-btn[data-prank-mode="chaos"].active {
+  border-color: #8a3e78;
+  background: #f8edf5;
+  box-shadow: 0 0 0 2px rgba(138, 62, 120, 0.2);
+}
+
+/* ---------- 標題列 ---------- */
+.prank-mode-badge { background: #b3261e; }
+.prank-complaint { background: rgba(179, 38, 30, 0.22); border-color: rgba(240, 110, 100, 0.5); }
+.prank-complaint .stat-val { color: #ffb4ab; }
+.prank-complaint.prank-complaint-hot { background: rgba(179, 38, 30, 0.55); }
+
+/* ---------- 道具盤（放在「待領藥核對區」標題列中間） ---------- */
+body.prank-on .desk-tray { position: relative; }
+.prank-tray {
+  position: absolute;
+  top: 2px;
+  left: 100px;
+  display: flex;
+  gap: 6px;
+  padding: 2px 8px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  z-index: 6;
+}
+.prank-item {
+  width: 28px;
+  height: 28px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.12s;
+}
+.prank-item:hover { transform: translateY(-2px) scale(1.12); }
+.prank-item svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.prank-ghost {
+  position: fixed;
+  width: 40px;
+  height: 40px;
+  z-index: 3000;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.35));
+}
+.prank-ghost svg { width: 100%; height: 100%; display: block; }
+body.prank-dragging, body.prank-dragging * { cursor: grabbing !important; }
+
+/* ---------- 惡搞按鈕（接在對話按鈕後面，自動換行） ---------- */
+.prank-row { display: contents; }
+.prank-btn {
+  border: 1.5px solid #a3362c;
+  background: #fff3f0;
+  color: #7a1f17;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.14s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.prank-btn:hover:not(:disabled) { background: #b3261e; color: #fff; border-color: #7a1f17; transform: translateY(-1px); }
+.prank-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+/* ---------- 頭像疊層 ---------- */
+body.prank-on #patient-avatar-wrap:not(.patient-empty) { cursor: crosshair; }
+.prank-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+  z-index: 3;
+}
+.patient-empty .prank-hit { cursor: default; }
+.prank-avatar-fx { position: absolute; inset: 0; pointer-events: none; display: none; }
+#patient-avatar-wrap.prank-angry { background: rgba(255, 150, 138, 0.6); border-color: #c0392b; }
+#patient-avatar-wrap.prank-angry .prank-avatar-fx { display: block; }
+.prank-face { position: absolute; left: 50%; bottom: 0; width: 64px; height: 64px; transform: translateX(-50%); }
+.prank-nose, .prank-nose-drop { display: none; }
+#patient-avatar-wrap.prank-bleeding .prank-nose,
+#patient-avatar-wrap.prank-bleeding .prank-nose-drop { display: inline; }
+#patient-avatar-wrap.prank-bleeding .prank-nose {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: prank-drip 0.9s ease-out both;
+}
+#patient-avatar-wrap.prank-bleeding .prank-nose-drop { animation: prank-drop 1.1s 0.7s ease-in infinite; }
+@keyframes prank-drip { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes prank-drop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(14px); opacity: 0; } }
+.prank-vein { position: absolute; top: 1px; left: 3px; font-size: 15px; line-height: 1; }
+.prank-stars { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.prank-star { position: absolute; left: -7px; top: -9px; font-size: 14px; color: #ffcf33; text-shadow: 0 0 3px #b07d00; }
+
+/* ---------- 血花層（窗口玻璃上，不擋操作） ---------- */
+.prank-blood-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.prank-splat { position: absolute; pointer-events: none; opacity: 0.95; }
+.prank-minisplat { position: absolute; pointer-events: none; opacity: 0.95; }
+.prank-minisplat svg { width: 100%; height: 100%; display: block; }
+.prank-splat svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- 拳頭與糾紛橫幅 ---------- */
+.prank-fist { position: fixed; left: 0; top: 0; font-size: 56px; line-height: 1; z-index: 3000; pointer-events: none; }
+.prank-banner {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  max-width: min(640px, 90vw);
+  padding: 14px 26px;
+  background: rgba(255, 248, 225, 0.97);
+  border: 3px solid #b3261e;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  text-align: center;
+  z-index: 2900;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.prank-banner.show { opacity: 1; }
+.prank-banner-title { font-size: 18px; font-weight: 900; color: #8f1a12; }
+.prank-banner-line { margin-top: 6px; font-size: 16px; font-weight: 700; color: #3a2a1c; }
+
+/* ---------- 結算畫面的惡搞統計 ---------- */
+.prank-summary { margin-top: 10px; grid-template-columns: repeat(4, 1fr); }

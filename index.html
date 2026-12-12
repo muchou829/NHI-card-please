@@ -8,6 +8,7 @@
   <meta name="description" content="以台灣醫院門診藥局窗口為背景的第一人稱藥師發藥模擬遊戲，包含藥師報到蓋章、基本資料核對、門診連續處方箋、A/B 雙窗口與一次複數處方關卡。" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="tutorial.css" />
+  <link rel="stylesheet" href="prank.css" />
 </head>
 <body>
   <!-- Top HUD Bar -->
@@ -430,6 +431,18 @@
           </button>
         </div>
 
+        <div id="prank-mode-picker" class="stage-picker prank-mode-picker" role="radiogroup" aria-label="選擇模式">
+          <button id="pick-prank-off" class="stage-pick-btn active" type="button" data-prank-mode="off">
+            <span class="sp-title">正常版</span>
+          </button>
+          <button id="pick-prank-cost" class="stage-pick-btn" type="button" data-prank-mode="cost">
+            <span class="sp-title">惡搞（有代價）</span>
+          </button>
+          <button id="pick-prank-chaos" class="stage-pick-btn" type="button" data-prank-mode="chaos">
+            <span class="sp-title">惡搞（純搞笑）</span>
+          </button>
+        </div>
+
         <div id="briefing-tutorial-info" class="briefing-section hidden">
           <h3>教學：跟著亮框，從叫號到發藥完整做一次</h3>
           <p class="tut-brief">只發一位領藥人，不計分；步驟照畫面提示，不必先讀規則。</p>
@@ -792,5 +805,6 @@
   <script src="js/data.js"></script>
   <script src="js/game.js"></script>
   <script src="js/tutorial.js"></script>
+  <script src="js/prank.js"></script>
 </body>
 </html>
