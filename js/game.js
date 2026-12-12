@@ -105,6 +105,8 @@
     currentVisit: null,
     session: null,
     tutorial: null,        // 教學關狀態（js/tutorial.js 管理）；一般時段為 null
+    prankMode: 'off',          // 惡搞模式（js/prank.js 管理）：'off' | 'cost' | 'chaos'
+    selectedPrankMode: 'off',  // 開始畫面選的模式；resetGame 時複製到 prankMode
 
     scannerLocked: false,
     heldBags: [],
@@ -115,6 +117,9 @@
 
     cameraPos: 0.5,
     cameraTarget: null,
+    prankUpView: false, // 惡搞模式「往上看病人的臉」時為 true（js/prank.js 設定），左右自動轉視角暫停
+    prankSnapNav: false, // 惡搞模式改為三段卡位切頁（js/prank.js 設定），停用 165px 邊緣連續滑動
+    prankMaxShiftVw: 120, // 惡搞模式縮窄版面時為 80（正常版維持 120）
     mouseX: window.innerWidth * 0.5,
     mouseY: window.innerHeight * 0.5,
     keys: { left: false, right: false },
@@ -492,6 +497,7 @@
     clearTimeout(state.nextPatientTimer);
 
     state.tutorial = (tutorialMode && global.PharmacyTutorial) ? global.PharmacyTutorial.newState() : null;
+    state.prankMode = (tutorialMode || !global.PharmacyPrank) ? 'off' : state.selectedPrankMode;
 
     if (stageOverride >= 1 && stageOverride <= 4) {
       state.currentStage = stageOverride;
@@ -538,6 +544,7 @@
 
     state.cameraPos = 0.5;
     state.cameraTarget = null;
+    state.prankUpView = false;
     state.logs = [];
     state.stats = {
       perfectCount: 0,
@@ -585,6 +592,7 @@
     showToast(
       (config.testMode ? '【測試模式】' : '') + `${names[state.currentStage]}開始！請右移視角按電子叫號器呼叫 ${formatOwnNum(1)}–${formatOwnNum(3)}。`
     );
+    if (global.PharmacyPrank) global.PharmacyPrank.onReset();
   }
 
   function stockNextBatch(isInitial = false) {
@@ -2614,6 +2622,131 @@
     }
   }
 
+  // =========================== PRANK MODE HOOKS (js/prank.js) ===========================
+  // 惡搞模式「威脅」：一次修好所有能靠對話按鈕修正的異常；不加分、不計入 stats.caught*。回傳修了幾件。
+  function prankResolveAnomalies() {
+    if (!state.currentVisit || !state.session) return 0;
+    const s = state.session;
+    let fixed = 0;
+
+    Object.values(s.ownerStates).forEach((os) => {
+      if (os.cardState === 'missing' || os.cardState === 'credit_card' || os.cardState === 'mismatch') {
+        os.cardState = 'valid';
+        replaceOrSpawnValidCardForOwner(os.owner);
+        fixed++;
+      }
+    });
+
+    getActiveRxStates().filter((rs) => rs.rx.isRefill23 && rs.refillSlipState === 'need_ask').forEach((rs, idx) => {
+      rs.refillSlipState = 'provided';
+      const slipEl = createRefillSlipEl(rs.rx.refillSlip, rs.rx.patientKey);
+      state.topZIndex++;
+      positionDoc(slipEl, 100 + idx * 160, 142, -2, state.topZIndex);
+      el['documents-layer'].appendChild(slipEl);
+      fixed++;
+    });
+
+    const missingRxList = getActiveRxStates().filter((rs) => rs.missingRx);
+    missingRxList.forEach((rs, idx) => {
+      rs.missingRx = false;
+      const rxEl = createNtuhPrescriptionEl(rs.rx, el['documents-layer'].querySelectorAll('.doc-ntuh-rx').length === 0);
+      state.topZIndex++;
+      positionDoc(rxEl, 240 + idx * 40, 26 + idx * 20, 0, state.topZIndex);
+      el['documents-layer'].appendChild(rxEl);
+      fixed++;
+    });
+    if (missingRxList.length > 0) updateRxStampReadyClasses();
+
+    Object.values(s.rxStates).filter((rs) => rs.dobAsked && rs.rx.wrongBirthdayFirst && !rs.dobReconfirmed).forEach((rs) => {
+      rs.dobReconfirmed = true;
+      fixed++;
+    });
+
+    if (fixed > 0) {
+      AudioFX.playPaper(0.1);
+      renderStepLEDs();
+    }
+    return fixed;
+  }
+
+  // 惡搞版處理混合處方時只退回 B，A 留在原位，沿用不計分的規則。
+  function prankReturnMixedB() {
+    if (state.prankMode !== 'cost' || !state.currentVisit || !state.session || !getActiveARxStates().length) return false;
+    const stray = getActiveBRxStates();
+    stray.forEach((rs) => {
+      rs.bDismissed = true;
+      rs.rx.served = true;
+      el['documents-layer'].querySelectorAll(`[data-rx-key="${rs.rx.patientKey}"]`).forEach((node) => node.remove());
+    });
+    if (stray.length) renderStepLEDs();
+    return stray.length > 0;
+  }
+
+  // 惡搞模式「嚇跑」：只對本來就該請走的病人（未到號、純 B 窗口）有效；0 分、不計 stats。回傳是否真的請走。
+  function prankScareOff() {
+    if (!state.currentVisit || !state.session) return false;
+    const v = state.currentVisit;
+    const s = state.session;
+    const activeA = getActiveARxStates();
+    const activeB = getActiveBRxStates();
+    const uncalledA = activeA.filter((rs) => rs.rx.queueNum > state.calledMax);
+    const pureB = activeB.length > 0 && activeA.length === 0;
+    if (uncalledA.length === 0 && !pureB) return false;
+
+    const firstRx = (activeA[0] || activeB[0]).rx;
+    const labels = (uncalledA.length > 0 ? uncalledA : activeB).map((rs) => rs.rx.queueLabel).join('、');
+
+    if (uncalledA.length > 0) {
+      state.earlySentBack.add(v.visitId);
+    } else {
+      activeB.forEach((rs) => {
+        rs.bDismissed = true;
+        rs.rx.served = true;
+      });
+      v.completed = true;
+    }
+    if (s.deskBags.length > 0) {
+      s.deskBags.forEach((n) => insertIntoRackSorted(n));
+      s.deskBags = [];
+    }
+    if (state.heldBags.length > 0) returnHeldBagsToRack();
+
+    state.logs.push({
+      ok: false,
+      text: `${labels} ${firstRx.name} — 被你嚇跑了（沒有加分）`,
+      pts: '0'
+    });
+
+    state.currentVisit = null;
+    state.session = null;
+    el['documents-layer'].innerHTML = '';
+    renderAll();
+    tryInviteNextVisit();
+    return true;
+  }
+
+  // 惡搞模式「客訴爆表」結束
+  function prankGameOver(reasonText) {
+    triggerFatalGameOver(`院長約談｜客訴爆表｜目前累積得分 ${state.score} 分`, reasonText);
+  }
+
+  // 惡搞模式戰利品：硬核奧客被物理打服時，手抖掉出一張現金鈔票在櫃台上（原生可拖曳）
+  function prankSpawnCash(denom) {
+    if (!state.currentVisit || !state.session) return null;
+    const bank = denom >= 500
+      ? { denom: 500, zh: '伍佰圓', bg: 'linear-gradient(135deg, #9a6c4f 0%, #7a5038 55%, #b38364 100%)', border: '#593724', serial: 'EF719304GH' }
+      : { denom: 100, zh: '壹佰圓', bg: 'linear-gradient(135deg, #c95a5a 0%, #a93c3f 55%, #d67672 100%)', border: '#7f2629', serial: 'AB482910CD' };
+    const dom = createClutterEl({ id: `loot-${Date.now()}`, type: 'banknote', data: bank });
+    state.topZIndex++;
+    // 掉在櫃台左下方留白，避開對話、條碼與右側事件面板。
+    const layer = el['documents-layer'];
+    const offset = layer.querySelectorAll('.doc-banknote').length % 3;
+    positionDoc(dom, 24 + offset * 34, Math.max(8, layer.clientHeight - 120 - offset * 12), -4 + offset * 3, state.topZIndex);
+    el['documents-layer'].appendChild(dom);
+    AudioFX.playPaper(0.12);
+    return dom;
+  }
+
   // =========================== DISPENSE VALIDATION, FATAL GAME OVERS & STAGE 4 MULTI-RX ===========================
   function triggerFatalGameOver(subtitleText, reasonText) {
     state.finished = true;
@@ -2882,6 +3015,9 @@
 
     renderAll();
 
+    const lastLog = state.logs[state.logs.length - 1];
+    if (global.PharmacyPrank) global.PharmacyPrank.onVisitDone(!!(lastLog && lastLog.ok));
+
     if (state.tutorial && global.PharmacyTutorial) {
       global.PharmacyTutorial.finish();
       return;
@@ -2955,6 +3091,7 @@
       el['btn-next-stage'].classList.add('hidden');
     }
 
+    if (global.PharmacyPrank) global.PharmacyPrank.onSummary();
     el['modal-summary'].classList.remove('hidden');
   }
 
@@ -3031,14 +3168,20 @@
       const edgeWidth = Math.min(165, vw * 0.13);
       const leftThreshold = edgeWidth;
       const rightThreshold = vw - edgeWidth;
-      const allowEdgePan = !hoveringInteractiveBtn || state.heldBags.length > 0;
+      const allowEdgePan = (!hoveringInteractiveBtn || state.heldBags.length > 0) && !state.prankUpView;
 
       let panVel = 0;
 
-      if (state.keys.left) {
+      if (state.prankSnapNav) {
+        // 惡搞模式三段卡位：拿藥袋拖到邊緣時自動彈回中央／藥籃，其餘靠點擊、滾輪、A/D 瞬間卡位
+        if (!state.prankUpView && state.heldBags.length > 0 && state.mouseY > 46) {
+          if (state.mouseX > vw - 75 && state.cameraPos < 0.45) state.cameraTarget = 0.5;
+          else if (state.mouseX < 65 && state.cameraPos > 0.05) state.cameraTarget = 0.0;
+        }
+      } else if (state.keys.left && !state.prankUpView) {
         state.cameraTarget = null;
         panVel = -1.3;
-      } else if (state.keys.right) {
+      } else if (state.keys.right && !state.prankUpView) {
         state.cameraTarget = null;
         panVel = 1.3;
       } else if (allowEdgePan && state.mouseX < leftThreshold && state.mouseY > 46) {
@@ -3070,7 +3213,7 @@
           state.cameraPos = state.cameraTarget;
           state.cameraTarget = null;
         } else {
-          state.cameraPos += diff * Math.min(1, dt * 11);
+          state.cameraPos += diff * Math.min(1, dt * (state.prankSnapNav ? 18 : 11));
         }
       }
 
@@ -3080,7 +3223,7 @@
       el['edge-right'].classList.toggle('at-limit', state.cameraPos >= 0.99);
     }
 
-    const shiftVw = -(state.cameraPos * 120);
+    const shiftVw = -(state.cameraPos * (state.prankMaxShiftVw || 120));
     el['world'].style.transform = `translate3d(${shiftVw.toFixed(3)}vw, 0, 0)`;
 
     el['nav-left'].classList.toggle('active', state.cameraPos < 0.25);
@@ -3361,7 +3504,18 @@
     formatOwnNum,
     isBarcodeOccluded,
     hasValidStampForRx,
-    getActiveARxStates
+    getActiveARxStates,
+    getActiveRxStates,
+    getActiveBRxStates,
+    visitAllANumsCalled,
+    setPatientBubble,
+    setPharmacistBubble,
+    buildPatientSVG,
+    prankResolveAnomalies,
+    prankReturnMixedB,
+    prankScareOff,
+    prankGameOver,
+    prankSpawnCash
   };
 
   global.__game = {

@@ -1,0 +1,809 @@
+/* 惡搞模式（js/prank.js）專用樣式。正常版與教學關不會建立這些元素，這裡不影響原本畫面。 */
+
+/* ---------- 開始畫面的模式選擇 ---------- */
+.prank-mode-picker {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 10px;
+}
+.prank-mode-picker.hidden { display: none !important; }
+.prank-mode-picker .stage-pick-btn { align-items: center; padding: 9px 12px; }
+.prank-mode-picker .stage-pick-btn[data-prank-mode="cost"].active {
+  border-color: #b4532a;
+  background: #fff1e8;
+  box-shadow: 0 0 0 2px rgba(180, 83, 42, 0.2);
+}
+.prank-mode-picker .stage-pick-btn[data-prank-mode="chaos"].active {
+  border-color: #8a3e78;
+  background: #f8edf5;
+  box-shadow: 0 0 0 2px rgba(138, 62, 120, 0.2);
+}
+
+/* ---------- 惡搞模式版面縮窄＋三段卡位邊緣鈕（不碰正常版） ---------- */
+body.prank-on #world { width: 180vw; }
+body.prank-on #panel-left { width: 52vw; padding: 14px 16px 16px 46px; }
+body.prank-on #panel-center { width: 76vw; }
+body.prank-on #panel-right { width: 52vw; padding: 14px 46px 16px 14px; }
+/* 右面板反轉：電子叫號器貼在中央窗口旁，少拉一半距離 */
+body.prank-on .right-station-layout { flex-direction: row-reverse; gap: 12px; }
+body.prank-on #desk-zone { padding: 10px 18px 28px; gap: 12px; }
+body.prank-on .tray-hint { display: none; }
+/* 讓桌上的信用卡和鈔票各自從櫃台原點定位，避免被前一份文件往下推。 */
+body.prank-on #documents-layer .doc-credit-card,
+body.prank-on #documents-layer .doc-banknote { position: absolute; }
+body.prank-on .edge-zone.edge-wide {
+  width: 40px;
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 0.9;
+  transition: background 0.14s, opacity 0.14s;
+}
+body.prank-on .edge-zone.edge-wide:hover { background: rgba(23, 107, 99, 0.26); }
+body.prank-on .edge-zone.edge-wide.at-limit { opacity: 0.14; pointer-events: none; }
+
+/* ---------- 標題列 ---------- */
+.prank-mode-badge { background: #b3261e; }
+.prank-complaint { background: rgba(179, 38, 30, 0.22); border-color: rgba(240, 110, 100, 0.5); }
+.prank-complaint .stat-val { color: #ffb4ab; }
+.prank-complaint.prank-complaint-hot { background: rgba(179, 38, 30, 0.55); }
+.prank-stash { background: rgba(201, 138, 75, 0.22); border-color: rgba(242, 209, 107, 0.5); }
+.prank-stash .stat-val { color: #ffe27a; }
+
+/* 窄螢幕壓緊標題列，避免按鈕被擠成兩行 */
+body.prank-on .hud-stats .icon-btn { white-space: nowrap; }
+body.prank-on .hud-title-group h1 { white-space: nowrap; }
+@media (max-width: 1500px) {
+  body.prank-on .hud-stats { gap: 4px; }
+  body.prank-on .hud-stats .stat-chip { padding: 3px 5px; gap: 3px; font-size: 11px; }
+  body.prank-on .hud-stats .stat-label { font-size: 10px; }
+  body.prank-on .hud-stats .icon-btn { padding: 4px 6px; }
+  body.prank-on .hud-nav .nav-pill { padding: 4px 7px; }
+  body.prank-on #hud { gap: 6px; padding: 0 8px; }
+}
+
+/* ---------- 道具盤（放大好抓）與武器列 ---------- */
+body.prank-on .desk-tray { position: relative; }
+.prank-tray {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1.5px dashed rgba(255, 255, 255, 0.38);
+  border-radius: 9px;
+  z-index: 6;
+}
+.prank-item {
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.12s, background 0.12s;
+}
+.prank-item:hover { transform: translateY(-2px) scale(1.12); background: rgba(255, 255, 255, 0.22); }
+.prank-item svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.prank-ghost {
+  position: fixed;
+  width: 48px;
+  height: 48px;
+  z-index: 3000;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.4));
+  transition: transform 0.06s linear;
+}
+.prank-ghost svg { width: 100%; height: 100%; display: block; }
+.prank-doc-ghost {
+  position: fixed;
+  z-index: 3000;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.42));
+  transform-origin: center center;
+}
+.prank-flying {
+  position: fixed;
+  z-index: 3050;
+  pointer-events: none;
+  transform-origin: center center;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.38));
+}
+body.prank-dragging, body.prank-dragging * { cursor: grabbing !important; }
+body.prank-on .doc-item.prank-lifted { opacity: 0.18; }
+
+/* 往上甩砸臉感應條（抓起雜物／道具時出現在櫃台上緣） */
+.prank-fling-zone {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, rgba(196, 36, 28, 0.88), rgba(196, 36, 28, 0.18));
+  border-bottom: 2px dashed #ffb4ab;
+  border-radius: 0 0 12px 12px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  z-index: 900;
+  opacity: 0;
+  transform: translateY(-100%);
+  transition: opacity 0.14s, transform 0.14s, background 0.12s;
+}
+.prank-fling-zone.show { opacity: 1; transform: translateY(0); }
+.prank-fling-zone.hot {
+  background: linear-gradient(180deg, rgba(224, 30, 22, 0.96), rgba(224, 30, 22, 0.42));
+  border-bottom-color: #ffe27a;
+}
+
+/* ---------- 超大白袍口袋（底部彈出，現金＋信用卡皆可偷） ---------- */
+.prank-pocket {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(560px, 60vw);
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  background: linear-gradient(180deg, #3c4f58 0%, #243238 100%);
+  border: 2px solid rgba(242, 209, 107, 0.55);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  color: #f6e3a1;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
+  z-index: 40;
+  pointer-events: auto;
+  user-select: none;
+  transition: height 0.16s ease-out, background 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+body.prank-up-open .prank-pocket { display: none !important; }
+.prank-pocket svg { width: 22px; height: 20px; flex-shrink: 0; pointer-events: none; }
+.prank-pocket-label { white-space: nowrap; pointer-events: none; }
+.prank-pocket.prank-pocket-open {
+  height: 82px;
+  font-size: 16px;
+  z-index: 2800;
+  background: linear-gradient(180deg, #5d4522 0%, #38270f 100%);
+  border-color: #ffe27a;
+  box-shadow: 0 -8px 28px rgba(255, 208, 70, 0.35);
+}
+.prank-pocket.prank-pocket-open svg { width: 34px; height: 30px; }
+.prank-pocket.prank-pocket-hot {
+  height: 92px;
+  background: linear-gradient(180deg, #875e1c 0%, #4e340c 100%);
+  border-color: #fff3b0;
+  box-shadow: 0 -10px 34px rgba(255, 226, 122, 0.65);
+  color: #fff;
+}
+.prank-pocket.prank-pocket-blind {
+  border-color: #6df2b0;
+  box-shadow: 0 -8px 28px rgba(109, 242, 176, 0.45);
+}
+.prank-float {
+  position: fixed;
+  z-index: 3100;
+  pointer-events: none;
+  font-size: 18px;
+  font-weight: 900;
+  color: #ffe27a;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+}
+
+/* ---------- 惡搞按鈕（接在對話按鈕後面，自動換行） ---------- */
+.prank-row { display: contents; }
+.prank-btn {
+  border: 1.5px solid #a3362c;
+  background: #fff3f0;
+  color: #7a1f17;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.14s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.prank-btn:hover:not(:disabled) { background: #b3261e; color: #fff; border-color: #7a1f17; transform: translateY(-1px); }
+.prank-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+/* ---------- 武器切換列（徒手／球棒／搥背棒／酒精／釘書機／條碼槍） ---------- */
+.prank-weapons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  background: rgba(15, 22, 26, 0.45);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+}
+.prank-wbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  color: #eaf2f4;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s;
+}
+.prank-wbtn svg { width: 18px; height: 18px; flex-shrink: 0; pointer-events: none; }
+.prank-wbtn:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+.prank-wbtn.active {
+  background: #c62828;
+  border-color: #ffcf56;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 207, 86, 0.45);
+}
+
+/* ---------- 頭像疊層 ---------- */
+body.prank-on #patient-avatar-wrap:not(.patient-empty) { cursor: crosshair; }
+.prank-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+  z-index: 3;
+}
+.patient-empty .prank-hit { cursor: default; }
+.prank-avatar-fx { position: absolute; inset: 0; pointer-events: none; display: none; }
+#patient-avatar-wrap.prank-angry { background: rgba(255, 150, 138, 0.6); border-color: #c0392b; }
+#patient-avatar-wrap.prank-angry .prank-avatar-fx,
+#patient-avatar-wrap.prank-muted .prank-avatar-fx,
+#patient-avatar-wrap.prank-blinded .prank-avatar-fx { display: block; }
+.prank-face { position: absolute; left: 50%; bottom: 0; width: 64px; height: 64px; transform: translateX(-50%); }
+.prank-nose, .prank-nose-drop { display: none; }
+#patient-avatar-wrap.prank-bleeding .prank-nose,
+#patient-avatar-wrap.prank-bleeding .prank-nose-drop { display: inline; }
+#patient-avatar-wrap.prank-bleeding .prank-nose {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: prank-drip 0.9s ease-out both;
+}
+#patient-avatar-wrap.prank-bleeding .prank-nose-drop { animation: prank-drop 1.1s 0.7s ease-in infinite; }
+@keyframes prank-drip { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes prank-drop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(14px); opacity: 0; } }
+.prank-vein { position: absolute; top: 1px; left: 3px; font-size: 15px; line-height: 1; }
+.prank-stars { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.prank-star { position: absolute; left: -7px; top: -9px; font-size: 14px; color: #ffcf33; text-shadow: 0 0 3px #b07d00; }
+
+/* 狀態徽章（靜音／失明） */
+.prank-status-tags {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 8;
+  pointer-events: none;
+}
+.prank-status-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.prank-status-mute { background: #6b2d8f; border: 2px solid #e1b8ff; }
+.prank-status-blind { background: #c4322b; border: 2px solid #ffe27a; }
+
+/* ---------- 血花層（窗口玻璃上，不擋操作） ---------- */
+.prank-blood-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.prank-splat, .prank-minisplat { position: absolute; pointer-events: none; opacity: 0.95; }
+.prank-minisplat svg, .prank-splat svg { width: 100%; height: 100%; display: block; }
+.prank-splat-run { filter: blur(1.4px) saturate(1.25); transition: transform 0.6s ease-in, filter 0.3s; }
+
+/* ---------- 武器特效、衝擊波、連擊數、糾紛橫幅 ---------- */
+.prank-fist { position: fixed; left: 0; top: 0; font-size: 62px; line-height: 1; z-index: 3060; pointer-events: none; }
+.prank-weapon-fx { position: fixed; left: 0; top: 0; z-index: 3060; pointer-events: none; transform-origin: center center; }
+.prank-weapon-fx svg { width: 100%; height: 100%; display: block; }
+.prank-impact-ring {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  border: 4px solid #ffe27a;
+  border-radius: 50%;
+  z-index: 3055;
+  pointer-events: none;
+  box-shadow: 0 0 12px rgba(255, 80, 50, 0.85);
+}
+.prank-combo {
+  position: fixed;
+  z-index: 3070;
+  pointer-events: none;
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffe27a;
+  text-shadow: 0 3px 0 #8f1a12, 0 0 14px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+.prank-laser-shot {
+  position: fixed;
+  height: 6px;
+  background: linear-gradient(90deg, rgba(255, 40, 40, 0.3), #ff1e1e 50%, #fff 100%);
+  box-shadow: 0 0 14px 4px rgba(255, 30, 30, 0.9);
+  border-radius: 4px;
+  transform-origin: left center;
+  z-index: 3065;
+  pointer-events: none;
+}
+.prank-mist-drop {
+  position: fixed;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(235, 252, 255, 0.92), rgba(165, 232, 255, 0.35) 65%, transparent 100%);
+  z-index: 3055;
+  pointer-events: none;
+}
+.prank-bump {
+  position: absolute;
+  width: 34px;
+  height: 24px;
+  background: radial-gradient(circle at 50% 60%, #ff7a70, #d9362b 80%);
+  border: 2px solid #7a140e;
+  border-radius: 50% 50% 35% 35%;
+  z-index: 5;
+  pointer-events: none;
+}
+.prank-banner {
+  position: fixed;
+  left: 50%;
+  top: 22%;
+  transform: translate(-50%, -50%);
+  max-width: min(640px, 90vw);
+  padding: 14px 26px;
+  background: rgba(255, 248, 225, 0.97);
+  border: 3px solid #b3261e;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  text-align: center;
+  z-index: 2900;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.prank-banner.show { opacity: 1; }
+/* 窗口保留上排對話，抬頭時保留眼睛與左右台詞。 */
+body.prank-on:not(.prank-up-open) .prank-banner {
+  top: auto;
+  bottom: 12%;
+  left: 35%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  max-width: min(580px, 40vw);
+}
+body.prank-on:not(.prank-up-open) .prank-banner-line { font-size: 14px; margin-top: 3px; }
+body.prank-on:not(.prank-up-open) .prank-dispute-hud {
+  top: 28%;
+  width: min(305px, 26vw);
+}
+body.prank-on .prank-btn.prank-cue, body.prank-on .dlg-btn.prank-ready {
+  background: #ffda67;
+  color: #572604;
+  border-color: #ae5c0b;
+  box-shadow: 0 2px 0 #9e4c0e;
+}
+body.prank-on .prank-cue::before { content: '★ '; }
+body.prank-on [data-prank-act="taunt"], body.prank-on [data-prank-act="slam"] { min-width: 74px; }
+.prank-story:not([hidden]) {
+  padding: 3px 9px;
+  font-size: 13px;
+  font-weight: 900;
+  border-radius: 5px;
+  color: #ffdf80;
+  background: #103b36;
+  pointer-events: none;
+}
+.tray-header .prank-story {
+  position: absolute;
+  left: 124px;
+  top: 12px;
+  max-width: calc(100% - 335px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prank-up .prank-story {
+  position: absolute;
+  bottom: 78px;
+  align-self: center;
+  z-index: 7;
+  font-size: 17px;
+  padding: 7px 14px;
+  transform: rotate(-2deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prank-cue, .prank-ready { animation: prank-cue-in 180ms ease-out; }
+  @keyframes prank-cue-in {
+    from { transform: scale(.9) rotate(-3deg); }
+    to { transform: scale(1); }
+  }
+}
+.prank-banner-title { font-size: 18px; font-weight: 900; color: #8f1a12; }
+.prank-banner-line { margin-top: 6px; font-size: 16px; font-weight: 700; color: #3a2a1c; }
+
+/* ---------- 結算畫面的惡搞統計 ---------- */
+.prank-summary { margin-top: 10px; grid-template-columns: repeat(4, 1fr); }
+
+/* ---------- 往上看病人的臉（#prank-up，蓋在 #viewport 上、HUD 之下） ---------- */
+#nav-up { white-space: nowrap; }
+body.prank-up-open #nav-center.active { background: transparent; color: #b5c6cb; box-shadow: none; }
+#nav-up.active { background: #b3261e; color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.prank-up {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  transform: translateY(-100%);
+  background: linear-gradient(180deg, #b8c9ce 0%, #d2dfe2 60%, #c6d4d8 100%);
+}
+.prank-up.open { visibility: visible; transform: none; }
+.prank-up-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.prank-up-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 18px; position: relative; z-index: 5; }
+.prank-up-facewrap {
+  position: relative;
+  flex: none;
+  height: min(92%, 54vh);
+  aspect-ratio: 1 / 1;
+  z-index: 2;
+}
+.prank-up-face, .prank-up-facestack { position: absolute; inset: 0; }
+.prank-up-base, .prank-up-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.prank-up-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; user-select: none; }
+.prank-up-nose { transform-box: fill-box; transform-origin: top; animation: prank-drip 0.9s ease-out both; }
+.prank-up-nose-drop { animation: prank-drop 1.1s 0.7s ease-in infinite; }
+.prank-up-leaving { z-index: 6; }
+.prank-up-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+  z-index: 3;
+}
+.prank-up.is-empty .prank-up-hit { cursor: default; pointer-events: none; }
+.prank-up-empty { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 20px; font-weight: 800; color: #47606a; z-index: 2; }
+.prank-up.is-empty .prank-up-empty { display: block; }
+.prank-up-stars { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 4; pointer-events: none; }
+.prank-up-star { position: absolute; left: -16px; top: -20px; font-size: 32px; color: #ffcf33; text-shadow: 0 0 5px #b07d00; }
+.prank-up-blood { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.prank-up-splat { position: absolute; pointer-events: none; opacity: 0.95; }
+.prank-up-splat svg { width: 100%; height: 100%; display: block; }
+.prank-up-marks { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.prank-up-bubble {
+  max-width: 100%;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 2px solid #5b7078;
+  box-shadow: 0 6px 18px rgba(20, 28, 32, 0.25);
+  pointer-events: none;
+}
+.prank-up-bubble.hidden { display: none; }
+.prank-up-bubble .cb-speaker { font-size: 12px; font-weight: 800; color: #47606a; }
+.prank-up-bubble .cb-text { margin-top: 3px; font-size: 18px; font-weight: 700; line-height: 1.5; color: #1d282c; }
+.prank-up-bubble-pharm { border-color: #2c7a5a; background: rgba(236, 250, 243, 0.97); }
+.prank-up-bubble.giant { background: rgba(255, 244, 240, 0.97); border: 4px solid #c93b34; padding: 16px 22px; pointer-events: auto; cursor: crosshair; }
+.prank-up-bubble.giant .cb-speaker { font-size: 15px; color: #b7271f; }
+.prank-up-bubble.giant .cb-text { font-size: 24px; font-weight: 900; color: #5c120e; }
+.prank-up-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #2c3b42;
+  border-top: 5px solid #6e8086;
+  z-index: 6;
+}
+.prank-up-items { display: flex; gap: 6px; padding: 3px 8px; background: rgba(0, 0, 0, 0.28); border: 1px dashed rgba(255, 255, 255, 0.35); border-radius: 8px; }
+.prank-up-item { width: 42px; height: 42px; }
+.prank-item.prank-item-off { opacity: 0.4; pointer-events: none; }
+.prank-up-btn { font-size: 12.5px; padding: 6px 10px; }
+.prank-up-back {
+  margin-left: auto;
+  border: 1.5px solid #9cb3b9;
+  background: #1d2b30;
+  color: #edf3f4;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.prank-up-back:hover { background: #3a5560; }
+
+/* ---------- 005 因果纏鬥：客氣/惡質切換、病人個性頑固條、窗口殺氣 ---------- */
+.prank-stance-btn {
+  border: 2px solid #2c7a5a;
+  background: #e9f9f1;
+  color: #15513a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+.prank-stance-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.prank-stance-btn.is-rude {
+  border-color: #ffcf56;
+  background: linear-gradient(135deg, #9e1b14 0%, #630c08 100%);
+  color: #fff3c4;
+  box-shadow: 0 0 10px rgba(196, 36, 28, 0.45);
+}
+body.prank-rude #dialogue-bar .dlg-btn {
+  border-color: #b8332a;
+  background: #fff1ef;
+  color: #7a140d;
+  font-weight: 800;
+}
+body.prank-rude #dialogue-bar .dlg-btn:hover:not(:disabled) {
+  background: #9e1b14;
+  color: #fff;
+  border-color: #630c08;
+}
+
+/* 窗口標語列中間的病人個性與頑固條 */
+.prank-persona-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 28, 32, 0.65);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  color: #eef6f7;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  margin: 0 8px;
+}
+.prank-persona-chip.hidden { display: none; }
+.prank-persona-chip.p-karen { border-color: #ff7b72; background: rgba(126, 22, 16, 0.85); color: #ffdedb; }
+.prank-persona-chip.p-stubborn { border-color: #f6c453; background: rgba(112, 74, 14, 0.82); color: #fff0c7; }
+.prank-persona-chip.p-coop { border-color: #6df2b0; background: rgba(20, 88, 60, 0.82); color: #d8ffec; }
+.prank-persona-chip.p-broken { border-color: #93c5fd; background: rgba(30, 58, 95, 0.85); color: #dbeafe; }
+.prank-resolve-pips {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.prank-pip {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.prank-pip.filled { background: #ffcf56; border-color: #fff3b0; box-shadow: 0 0 4px rgba(255, 207, 86, 0.65); }
+.p-karen .prank-pip.filled { background: #ff564a; border-color: #ffb4ab; }
+.prank-notoriety-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(217, 45, 32, 0.85);
+  color: #ffe27a;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+/* 大臉特寫上方的因果狀態條 */
+.prank-up-persona {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(20, 32, 38, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  z-index: 8;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+.prank-up-persona.hidden { display: none; }
+.prank-up-persona.p-karen { border-color: #ff6b61; background: rgba(118, 18, 14, 0.92); }
+.prank-up-persona.p-stubborn { border-color: #f6c453; background: rgba(102, 66, 12, 0.92); }
+.prank-up-persona.p-broken { border-color: #7dd3fc; background: rgba(24, 58, 92, 0.92); }
+.prank-up-issue {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffe27a;
+  font-size: 12px;
+}
+
+/* ---------- 005 第二批：三大糾紛即時互動面板、直播彈幕、家屬/保全 NPC、花私房錢 ---------- */
+.prank-dispute-hud {
+  position: fixed;
+  top: 56px;
+  right: 16px;
+  width: min(340px, 34vw);
+  background: rgba(24, 20, 22, 0.94);
+  border: 2.5px solid #e03c31;
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  z-index: 2600;
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+}
+.prank-dispute-hud.show { display: flex; }
+.prank-dispute-hud.kind-phone { border-color: #ff2e55; }
+.prank-dispute-hud.kind-family { border-color: #ff9800; }
+.prank-dispute-hud.kind-security { border-color: #4aa3ff; }
+.prank-dh-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 900;
+}
+.prank-dh-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  background: #d92d20;
+  color: #fff;
+}
+.kind-security .prank-dh-badge { background: #1d6ec2; }
+.kind-family .prank-dh-badge { background: #d97706; }
+.prank-dh-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  animation: prank-blink 0.8s infinite;
+}
+@keyframes prank-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+.prank-dh-desc { font-size: 12px; line-height: 1.45; color: #f0e6e4; }
+.prank-dh-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.prank-dh-btn {
+  border: 1.5px solid #ffcf56;
+  background: linear-gradient(135deg, #7c5114, #4f3108);
+  color: #fff5cc;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.12s;
+}
+.prank-dh-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.16); }
+.prank-dh-btn:disabled { opacity: 0.42; cursor: not-allowed; filter: grayscale(0.5); }
+.prank-dh-btn.btn-act { border-color: #7ee787; background: linear-gradient(135deg, #1f6b43, #124027); color: #e6ffed; }
+.prank-dh-btn.btn-fight { border-color: #ff7b72; background: linear-gradient(135deg, #a61e16, #66100b); color: #fff; }
+
+/* 直播即時彈幕層 */
+.prank-danmaku-layer {
+  position: fixed;
+  top: 52px;
+  left: 0;
+  right: 0;
+  height: 220px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2550;
+}
+.prank-danmaku {
+  position: absolute;
+  left: 100vw;
+  white-space: nowrap;
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9), 0 0 2px #000;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.32);
+}
+.prank-danmaku.pro-pharm { color: #8ff7b2; background: rgba(16, 78, 42, 0.55); }
+.prank-danmaku.viral { color: #ffe27a; background: rgba(155, 22, 16, 0.55); }
+
+/* 進場 NPC（烙來的家屬 / 盯場保全） */
+.prank-npc-box {
+  position: fixed;
+  bottom: 112px;
+  right: 22px;
+  width: 132px;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(28, 34, 38, 0.94);
+  border: 2.5px solid #ff9800;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  z-index: 2580;
+  cursor: crosshair;
+}
+.prank-npc-box.show { display: flex; }
+.prank-npc-box.npc-security { border-color: #4aa3ff; cursor: default; }
+.prank-npc-box svg { width: 84px; height: 84px; display: block; }
+.prank-npc-tag {
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffe27a;
+  text-align: center;
+}
+.prank-npc-hp { font-size: 11px; font-weight: 800; color: #ff9c94; }
+
+/* HUD 常駐「請督導喝飲料壓客訴」按鈕 */
+.prank-boba-btn {
+  display: none;
+  border: 1.5px solid #ffe27a;
+  background: linear-gradient(135deg, #875e1c, #52360c);
+  color: #fff6cf;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 0 8px rgba(255, 226, 122, 0.35);
+}
+.prank-boba-btn.show { display: inline-flex; align-items: center; gap: 3px; }
+.prank-boba-btn:hover { filter: brightness(1.18); transform: translateY(-1px); }
