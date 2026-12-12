@@ -27,6 +27,9 @@ body.prank-on #panel-right { width: 52vw; padding: 14px 46px 16px 14px; }
 body.prank-on .right-station-layout { flex-direction: row-reverse; gap: 12px; }
 body.prank-on #desk-zone { padding: 10px 18px 28px; gap: 12px; }
 body.prank-on .tray-hint { display: none; }
+/* 讓桌上的信用卡和鈔票各自從櫃台原點定位，避免被前一份文件往下推。 */
+body.prank-on #documents-layer .doc-credit-card,
+body.prank-on #documents-layer .doc-banknote { position: absolute; }
 body.prank-on .edge-zone.edge-wide {
   width: 40px;
   pointer-events: auto;
@@ -388,6 +391,62 @@ body.prank-on #patient-avatar-wrap:not(.patient-empty) { cursor: crosshair; }
   transition: opacity 0.2s;
 }
 .prank-banner.show { opacity: 1; }
+/* 窗口保留上排對話，抬頭時保留眼睛與左右台詞。 */
+body.prank-on:not(.prank-up-open) .prank-banner {
+  top: auto;
+  bottom: 12%;
+  left: 35%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  max-width: min(580px, 40vw);
+}
+body.prank-on:not(.prank-up-open) .prank-banner-line { font-size: 14px; margin-top: 3px; }
+body.prank-on:not(.prank-up-open) .prank-dispute-hud {
+  top: 28%;
+  width: min(305px, 26vw);
+}
+body.prank-on .prank-btn.prank-cue, body.prank-on .dlg-btn.prank-ready {
+  background: #ffda67;
+  color: #572604;
+  border-color: #ae5c0b;
+  box-shadow: 0 2px 0 #9e4c0e;
+}
+body.prank-on .prank-cue::before { content: '★ '; }
+body.prank-on [data-prank-act="taunt"], body.prank-on [data-prank-act="slam"] { min-width: 74px; }
+.prank-story:not([hidden]) {
+  padding: 3px 9px;
+  font-size: 13px;
+  font-weight: 900;
+  border-radius: 5px;
+  color: #ffdf80;
+  background: #103b36;
+  pointer-events: none;
+}
+.tray-header .prank-story {
+  position: absolute;
+  left: 124px;
+  top: 12px;
+  max-width: calc(100% - 335px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prank-up .prank-story {
+  position: absolute;
+  bottom: 78px;
+  align-self: center;
+  z-index: 7;
+  font-size: 17px;
+  padding: 7px 14px;
+  transform: rotate(-2deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prank-cue, .prank-ready { animation: prank-cue-in 180ms ease-out; }
+  @keyframes prank-cue-in {
+    from { transform: scale(.9) rotate(-3deg); }
+    to { transform: scale(1); }
+  }
+}
 .prank-banner-title { font-size: 18px; font-weight: 900; color: #8f1a12; }
 .prank-banner-line { margin-top: 6px; font-size: 16px; font-weight: 700; color: #3a2a1c; }
 

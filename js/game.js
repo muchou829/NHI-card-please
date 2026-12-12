@@ -2669,6 +2669,19 @@
     return fixed;
   }
 
+  // 惡搞版處理混合處方時只退回 B，A 留在原位，沿用不計分的規則。
+  function prankReturnMixedB() {
+    if (state.prankMode !== 'cost' || !state.currentVisit || !state.session || !getActiveARxStates().length) return false;
+    const stray = getActiveBRxStates();
+    stray.forEach((rs) => {
+      rs.bDismissed = true;
+      rs.rx.served = true;
+      el['documents-layer'].querySelectorAll(`[data-rx-key="${rs.rx.patientKey}"]`).forEach((node) => node.remove());
+    });
+    if (stray.length) renderStepLEDs();
+    return stray.length > 0;
+  }
+
   // 惡搞模式「嚇跑」：只對本來就該請走的病人（未到號、純 B 窗口）有效；0 分、不計 stats。回傳是否真的請走。
   function prankScareOff() {
     if (!state.currentVisit || !state.session) return false;
@@ -2725,7 +2738,10 @@
       : { denom: 100, zh: '壹佰圓', bg: 'linear-gradient(135deg, #c95a5a 0%, #a93c3f 55%, #d67672 100%)', border: '#7f2629', serial: 'AB482910CD' };
     const dom = createClutterEl({ id: `loot-${Date.now()}`, type: 'banknote', data: bank });
     state.topZIndex++;
-    positionDoc(dom, 180 + Math.round(Math.random() * 240), 75 + Math.round(Math.random() * 90), Math.round((Math.random() - 0.5) * 24), state.topZIndex);
+    // 掉在櫃台左下方留白，避開對話、條碼與右側事件面板。
+    const layer = el['documents-layer'];
+    const offset = layer.querySelectorAll('.doc-banknote').length % 3;
+    positionDoc(dom, 24 + offset * 34, Math.max(8, layer.clientHeight - 120 - offset * 12), -4 + offset * 3, state.topZIndex);
     el['documents-layer'].appendChild(dom);
     AudioFX.playPaper(0.12);
     return dom;
@@ -3496,6 +3512,7 @@
     setPharmacistBubble,
     buildPatientSVG,
     prankResolveAnomalies,
+    prankReturnMixedB,
     prankScareOff,
     prankGameOver,
     prankSpawnCash
