@@ -25,6 +25,12 @@
     bloodMaxSplats: 8,       // 血花最多幾片
     bloodSpill: 20,          // 第一次濺血加的客訴
     bloodEnabled: true,      // 濺血總開關
+    stealCatchBase: 0.1,     // 偷信用卡：病人平靜時被抓的機率
+    stealCatchPerAnger: 0.25,// 怒氣每 1 點多加的被抓機率
+    stealCatchMax: 0.9,      // 被抓機率上限
+    stealAmountMin: 300,     // 一張卡最少偷到多少私房錢（虛構）
+    stealAmountMax: 3000,    // 一張卡最多偷到多少私房錢（虛構）
+    stealCaught: 30,         // 被抓加的客訴（只有 cost）
     // 惡搞模式換成虛構院名（長的先換）
     branding: [
       ['臺大醫院總院', '嘴砲醫院總院'],
@@ -148,6 +154,27 @@
         '保全！呃……算了，我自己跑。'
       ]
     },
+    // 偷信用卡：藥師偷到時的內心話、被抓時病人的反應
+    steal: [
+      '（嘿嘿，這張就當作我的辛苦費。）',
+      '（口袋滿了，今天晚餐加菜。）',
+      '（神不知鬼不覺，我是專業的。）',
+      '（反正他也不會發現……應該。）',
+      '（這個月的手搖飲有著落了。）',
+      '（噓，大家都沒看到。）',
+      '（這是私房錢，不是贓款，要分清楚。）',
+      '（我只是替它找個新家而已。）'
+    ],
+    caught: [
+      '欸！那是我的卡！你放口袋是什麼意思？！',
+      '你剛剛是不是把我的卡放進口袋？我有看到喔！',
+      '把卡還給我！我是來領藥，不是來捐款的！',
+      '你的手在幹嘛？！那張卡是我的欸！',
+      '抓到了吧！我的卡怎麼會在你口袋旁邊？！',
+      '喂！你收我的卡幹嘛？我又沒有說要送你！',
+      '藥師你不要亂來喔，我要報警囉！',
+      '我的卡！我的卡！你不要跑！'
+    ],
     // 糾紛事件：title 是橫幅標題，lines 是病人說的話
     dispute: [
       {
@@ -196,6 +223,7 @@
       '病人的家屬已經在院長室外面排隊了。'
     ],
     grade: {
+      stash: '口袋裡多了一筆私房錢，記得別讓財務室看到。',
       costHigh: '客訴值逼近爆表，院長已經在準備茶水了。',
       costMid: '惡搞得很盡興，但客訴也不少，記得寫悔過書。',
       costLow: '相當克制的惡搞，病人還能笑著離開。',
@@ -235,7 +263,7 @@
   let R = freshRun();
   let cur = freshPatient(null);
   function freshRun() {
-    return { throws: 0, punches: 0, threats: 0, taunts: 0, slams: 0, disputes: 0, bloodPatients: 0, fled: 0, complaint: 0, over: false };
+    return { throws: 0, punches: 0, threats: 0, taunts: 0, slams: 0, disputes: 0, bloodPatients: 0, fled: 0, steals: 0, caught: 0, stash: 0, complaint: 0, over: false };
   }
   function freshPatient(key) {
     return { key, hits: 0, anger: 0, disputed: false, blooded: false, splats: 0 };
@@ -321,7 +349,17 @@
       b.addEventListener('pointerdown', (ev) => startThrow(it, b, ev));
       tray.appendChild(b);
     });
+    // 口袋：同一列、緊接在道具之後；信用卡拖到這裡放開就是偷
+    const pocket = document.createElement('div');
+    pocket.id = 'prank-pocket';
+    pocket.className = 'prank-pocket';
+    pocket.title = '口袋（把信用卡拖到這裡）';
+    pocket.innerHTML = '<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M5 10 Q5 5 10 5 L24 5 Q29 5 29 10 L29 22 Q29 25 26 25 L8 25 Q5 25 5 22 Z" fill="#c98a4b" stroke="#6b4420" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M5 11 L29 11" stroke="#6b4420" stroke-width="1.4"/><circle cx="17" cy="11" r="3" fill="#f2d16b" stroke="#6b4420" stroke-width="1.2"/></svg>';
+    tray.appendChild(pocket);
     $('desk-tray').appendChild(tray);
+    window.addEventListener('pointermove', onDocMove);
+    window.addEventListener('pointerup', onDocUp, true);
 
     // 惡搞按鈕（不用 .dlg-btn，避免被原本對話按鈕的處理攔到）
     const row = document.createElement('div');
@@ -376,7 +414,13 @@
     const testBadge = $('hud-test-badge');
     testBadge.parentNode.insertBefore(badge, testBadge.nextSibling);
 
-    // 客訴值（只有 cost 才建立；純搞笑不顯示）
+    // 私房錢（兩個惡搞模式都有）與客訴值（只有 cost 才建立；純搞笑不顯示）
+    const scoreChip0 = document.querySelector('.hud-stats .stat-score');
+    const stash = document.createElement('div');
+    stash.id = 'hud-stash';
+    stash.className = 'stat-chip prank-stash';
+    stash.innerHTML = '<span class="stat-label">私房錢</span><span id="hud-stash-val" class="stat-val">NT$ 0</span>';
+    scoreChip0.parentNode.insertBefore(stash, scoreChip0);
     if (builtMode === 'cost') {
       const chip = document.createElement('div');
       chip.id = 'hud-complaint';
@@ -396,7 +440,9 @@
     clearInterval(syncTimer);
     syncTimer = null;
     removeGhost();
-    ['prank-tray', 'prank-row', 'prank-avatar-fx', 'prank-hit', 'prank-blood-layer', 'hud-prank-badge', 'hud-complaint', 'prank-banner'].forEach((id) => {
+    window.removeEventListener('pointermove', onDocMove);
+    window.removeEventListener('pointerup', onDocUp, true);
+    ['prank-tray', 'prank-row', 'prank-avatar-fx', 'prank-hit', 'prank-blood-layer', 'hud-prank-badge', 'hud-complaint', 'hud-stash', 'prank-banner'].forEach((id) => {
       const n = $(id);
       if (n) n.remove();
     });
@@ -412,6 +458,11 @@
     const stars = document.querySelector('#prank-avatar-fx .prank-stars');
     if (stars) stars.innerHTML = '';
     document.querySelectorAll('#prank-avatar-fx .prank-minisplat').forEach((n) => n.remove());
+  }
+
+  function updateStash() {
+    const v = $('hud-stash-val');
+    if (v) v.textContent = 'NT$ ' + R.stash.toLocaleString('en-US');
   }
 
   function updateChip() {
@@ -536,7 +587,7 @@
   }
 
   function splatAvoidRects() {
-    const sel = '#patient-queue-badge, #dialogue-bar .dlg-btn, #prank-row button, #window-num-sign, #window-sub-text, #window-status-line, #bubble-patient, #bubble-pharmacist, #window-led-num';
+    const sel = '#patient-queue-badge, #dialogue-bar .dlg-btn, #prank-row button, #window-num-sign, #window-sub-text, #window-status-line, #bubble-patient, #bubble-pharmacist, #window-led-num, #prank-pocket';
     return Array.from(document.querySelectorAll(sel))
       .filter((n) => n.offsetParent !== null && !n.classList.contains('hidden'))
       .map((n) => n.getBoundingClientRect())
@@ -614,7 +665,7 @@
     hideBanner();
     updateChip();
     const talk = R.taunts + R.slams;
-    const reason = `${pick(LINES.gameOver)}（這輪你砸了 ${R.throws} 次、揍了 ${R.punches} 次、威脅 ${R.threats} 次、嗆聲 ${talk} 次、嚇跑 ${R.fled} 位，鬧出 ${R.disputes} 起糾紛。）`;
+    const reason = `${pick(LINES.gameOver)}（這輪你砸了 ${R.throws} 次、揍了 ${R.punches} 次、威脅 ${R.threats} 次、嗆聲 ${talk} 次、嚇跑 ${R.fled} 位、偷卡 ${R.steals} 張，鬧出 ${R.disputes} 起糾紛。）`;
     G().prankGameOver(reason);
     setGameoverStamp('客訴爆表 — 院長約談');
   }
@@ -733,6 +784,101 @@
     checkDispute(false);
     checkOver();
   }
+
+
+  // ================================================================ 偷信用卡
+  // 不改 enableDocDragging：用捕獲階段的 pointerup 搶在 game.js 之前看一眼正在拖的文件；
+  // 偷走時只把 DOM 拿掉，不碰 session／cardState，所以「這是信用卡，請出示健保卡」照常運作。
+  function pocketNear(x, y) {
+    const p = $('prank-pocket');
+    if (!p) return false;
+    const r = p.getBoundingClientRect();
+    const pad = 10;
+    return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+  }
+  function draggingCard() {
+    const s = S();
+    const d = s && s.draggingDoc;
+    return d && d.dom && d.dom.classList.contains('doc-credit-card') && d.movedDist >= 4 ? d : null;
+  }
+  function onDocMove(ev) {
+    const p = $('prank-pocket');
+    if (!p) return;
+    p.classList.toggle('prank-pocket-hot', !!(draggingCard() && pocketNear(ev.clientX, ev.clientY)));
+  }
+  function catchChance() {
+    return Math.min(C.stealCatchMax, C.stealCatchBase + cur.anger * C.stealCatchPerAnger);
+  }
+  function stealAmount() {
+    const raw = rnd(C.stealAmountMin, C.stealAmountMax);
+    const v = Math.round(raw / 100) * 100;
+    return Math.max(C.stealAmountMin, Math.min(C.stealAmountMax, v));
+  }
+  function floatText(text) {
+    const p = $('prank-pocket');
+    if (!p) return;
+    const r = p.getBoundingClientRect();
+    const t = document.createElement('div');
+    t.className = 'prank-float';
+    t.textContent = text;
+    t.style.left = `${r.left + r.width / 2}px`;
+    t.style.top = `${r.top}px`;
+    document.body.appendChild(t);
+    const a = anim(t, [
+      { transform: 'translate(-50%,0)', opacity: 1 },
+      { transform: 'translate(-50%,-34px)', opacity: 0 }
+    ], { duration: 1100, easing: 'ease-out' });
+    if (a) a.onfinish = () => t.remove(); else setTimeout(() => t.remove(), 1100);
+  }
+  function bouncePocket() {
+    anim($('prank-pocket'), [
+      { transform: 'scale(1)' }, { transform: 'scale(1.35) rotate(-8deg)' }, { transform: 'scale(0.95) rotate(4deg)' }, { transform: 'scale(1)' }
+    ], { duration: 380, easing: 'ease-out' });
+  }
+
+  function onDocUp(ev) {
+    const p = $('prank-pocket');
+    if (p) p.classList.remove('prank-pocket-hot');
+    if (ev.button !== 0 || mode() === 'off') return;
+    const d = draggingCard();
+    if (!d || !pocketNear(ev.clientX, ev.clientY)) return;
+    sync();
+    if (!playable()) return;
+    const dom = d.dom;
+    if (Math.random() < catchChance()) {
+      // 被抓：卡回到原位（文件仍由 game.js 照常收尾），病人抓包
+      dom.style.left = `${d.startLeft}px`;
+      dom.style.top = `${d.startTop}px`;
+      R.caught++;
+      cur.anger += C.angerPerAction;
+      setAngry();
+      sfx('playError');
+      shakeAvatar(false);
+      patientSay(pick(LINES.caught));
+      if (cur.disputed) {
+        const ev2 = pick(LINES.dispute);
+        showBanner(ev2.title, fill(pick(ev2.lines))); // 這位已糾紛過：只跳橫幅，不重複計次
+      } else {
+        triggerDispute();
+      }
+      addComplaint(C.stealCaught);
+      checkOver();
+    } else {
+      // 得手：只把卡從櫃台拿掉，不動 cardState
+      d.dom.classList.remove('dragging');
+      s_clearDrag();
+      dom.remove();
+      const amt = stealAmount();
+      R.steals++;
+      R.stash += amt;
+      updateStash();
+      bouncePocket();
+      floatText(`+NT$ ${amt.toLocaleString('en-US')}`);
+      sfx('playPaper', 0.12);
+      pharmSay(pick(LINES.steal));
+    }
+  }
+  function s_clearDrag() { S().draggingDoc = null; }
 
   // ================================================================ 拖道具
   function removeGhost() {
@@ -930,6 +1076,7 @@
     brandingOn();
     clearPatientUI();
     updateChip();
+    updateStash();
     sync();
   }
 
@@ -948,7 +1095,10 @@
       ...(isCost() ? [['嚇跑', `${R.fled} 位`]] : []),
       ['威脅', `${R.threats} 次`],
       ['嗆聲', `${R.taunts + R.slams} 次`],
-      ['糾紛', `${R.disputes} 次`]
+      ['糾紛', `${R.disputes} 次`],
+      ['偷卡', `${R.steals} 張`],
+      ['被抓', `${R.caught} 次`],
+      ['私房錢', `NT$ ${R.stash.toLocaleString('en-US')}`]
     ];
     if (isCost()) rows.push(['最後客訴值', `${Math.min(R.complaint, C.complaintMax)}/${C.complaintMax}`]);
     return rows;
@@ -956,15 +1106,16 @@
 
   function gradeLine() {
     const g = LINES.grade;
+    const extra = R.stash > 0 ? g.stash : '';
     if (isCost()) {
-      if (R.complaint >= C.complaintMax * 0.7) return g.costHigh;
-      if (R.complaint >= C.complaintMax * 0.3) return g.costMid;
-      return g.costLow;
+      if (R.complaint >= C.complaintMax * 0.7) return g.costHigh + extra;
+      if (R.complaint >= C.complaintMax * 0.3) return g.costMid + extra;
+      return g.costLow + extra;
     }
-    const total = R.throws + R.punches + R.threats + R.taunts + R.slams;
-    if (total >= 20) return g.chaosHigh;
-    if (total >= 8) return g.chaosMid;
-    return g.chaosLow;
+    const total = R.throws + R.punches + R.threats + R.taunts + R.slams + R.steals;
+    if (total >= 20) return g.chaosHigh + extra;
+    if (total >= 8) return g.chaosMid + extra;
+    return g.chaosLow + extra;
   }
 
   function onSummary() {
@@ -1003,6 +1154,9 @@
       disputes: R.disputes,
       bloodPatients: R.bloodPatients,
       fled: R.fled,
+      steals: R.steals,
+      caught: R.caught,
+      stash: R.stash,
       hits: cur.hits,
       anger: cur.anger,
       disputed: cur.disputed,
