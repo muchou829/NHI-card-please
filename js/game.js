@@ -118,6 +118,8 @@
     cameraPos: 0.5,
     cameraTarget: null,
     prankUpView: false, // 惡搞模式「往上看病人的臉」時為 true（js/prank.js 設定），左右自動轉視角暫停
+    prankSnapNav: false, // 惡搞模式改為三段卡位切頁（js/prank.js 設定），停用 165px 邊緣連續滑動
+    prankMaxShiftVw: 120, // 惡搞模式縮窄版面時為 80（正常版維持 120）
     mouseX: window.innerWidth * 0.5,
     mouseY: window.innerHeight * 0.5,
     keys: { left: false, right: false },
@@ -3140,7 +3142,13 @@
 
       let panVel = 0;
 
-      if (state.keys.left && !state.prankUpView) {
+      if (state.prankSnapNav) {
+        // 惡搞模式三段卡位：拿藥袋拖到邊緣時自動彈回中央／藥籃，其餘靠點擊、滾輪、A/D 瞬間卡位
+        if (!state.prankUpView && state.heldBags.length > 0 && state.mouseY > 46) {
+          if (state.mouseX > vw - 75 && state.cameraPos < 0.45) state.cameraTarget = 0.5;
+          else if (state.mouseX < 65 && state.cameraPos > 0.05) state.cameraTarget = 0.0;
+        }
+      } else if (state.keys.left && !state.prankUpView) {
         state.cameraTarget = null;
         panVel = -1.3;
       } else if (state.keys.right && !state.prankUpView) {
@@ -3175,7 +3183,7 @@
           state.cameraPos = state.cameraTarget;
           state.cameraTarget = null;
         } else {
-          state.cameraPos += diff * Math.min(1, dt * 11);
+          state.cameraPos += diff * Math.min(1, dt * (state.prankSnapNav ? 18 : 11));
         }
       }
 
@@ -3185,7 +3193,7 @@
       el['edge-right'].classList.toggle('at-limit', state.cameraPos >= 0.99);
     }
 
-    const shiftVw = -(state.cameraPos * 120);
+    const shiftVw = -(state.cameraPos * (state.prankMaxShiftVw || 120));
     el['world'].style.transform = `translate3d(${shiftVw.toFixed(3)}vw, 0, 0)`;
 
     el['nav-left'].classList.toggle('active', state.cameraPos < 0.25);

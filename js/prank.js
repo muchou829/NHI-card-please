@@ -1,10 +1,9 @@
 /**
  * 惡搞模式：開始畫面選「惡搞（有代價）」或「惡搞（純搞笑）」才會啟用；正常版與教學關完全不碰。
- * - 只依賴 game.js 對外的 window.PharmacyGame；game.js 只加了少量掛勾呼叫這裡：
- *   onReset / onVisitDone / onSummary（另有 prankResolveAnomalies / prankScareOff / prankGameOver 三個動作函式）
- * - 惡搞的畫面（道具盤、惡搞按鈕、血花、橫幅）全部在這裡動態建立，模式切回正常版時整個移除。
- * - 台詞與數字都放在本檔開頭的資料區（PRANK_CONFIG、LINES），不動 dialogues.json／js/dialogues.js。
- * - 內容尺度：卡通鬧劇；血花是平塗的卡通圖形，不畫傷口與寫實血腥。
+ * - 只依賴 game.js 對外的 window.PharmacyGame；game.js 只加少量掛勾：
+ *   onReset / onVisitDone / onSummary / prankSnapNav / prankMaxShiftVw / prankUpView
+ * - 惡搞畫面（道具盤、白袍口袋、五把武器、大臉特寫、血花、橫幅）全部在這裡動態建立，切回正常版整個移除。
+ * - 台詞與數字都放在本檔開頭（PRANK_CONFIG、LINES），不動 dialogues.json／js/dialogues.js。
  */
 (function (global) {
   'use strict';
@@ -20,17 +19,33 @@
     angerPerAction: 1,       // 每次惡搞加的怒氣
     angerDisputeAt: 3,       // 怒氣到這個數字觸發糾紛
     perfectServeRelief: 5,   // 完美發完一位病人，客訴值減少多少（不低於 0）
-    punch: 20,               // 毆打加的客訴
-    bloodAfterHits: 3,       // 同一位病人命中（砸中＋毆打）幾次開始濺血
+    punch: 20,               // 徒手毆打加的客訴
+    bat: 30,                 // 球棒重擊加的客訴
+    batHitPower: 3,          // 球棒一揮抵幾次命中（直接見血）
+    backscratcher: 5,        // 搥背棒連敲加的客訴（低客訴、高怒氣）
+    backscratcherAnger: 2,   // 搥背棒每敲一下加的怒氣
+    alcohol: 10,             // 75% 酒精噴臉加的客訴
+    alcoholCombo: 15,        // 流血後補噴酒精「專業消毒 Combo」額外客訴
+    stapler: 18,             // 釘書機釘嘴加的客訴
+    stapleMuteMs: 5000,      // 釘書機物理靜音持續時間（毫秒）
+    scanner: 12,             // 條碼雷射槍照眼睛加的客訴
+    laserBlindMs: 4000,      // 條碼槍致盲持續時間（毫秒，期間偷錢／偷卡 0% 抓包）
+    bloodAfterHits: 3,       // 同一位病人命中累積幾次開始濺血
     bloodMaxSplats: 8,       // 血花最多幾片
     bloodSpill: 20,          // 第一次濺血加的客訴
     bloodEnabled: true,      // 濺血總開關
     stealCatchBase: 0.1,     // 偷信用卡：病人平靜時被抓的機率
+    stealCash100Base: 0.06,  // 偷 100 元鈔票基礎抓包率
+    stealCash500Base: 0.18,  // 偷 500 元鈔票基礎抓包率
+    stealCash1000Base: 0.35, // 偷 1000 元鈔票基礎抓包率
     stealCatchPerAnger: 0.25,// 怒氣每 1 點多加的被抓機率
     stealCatchMax: 0.9,      // 被抓機率上限
-    stealAmountMin: 300,     // 一張卡最少偷到多少私房錢（虛構）
-    stealAmountMax: 3000,    // 一張卡最多偷到多少私房錢（虛構）
+    stealAmountMin: 300,     // 偷一張信用卡最少私房錢
+    stealAmountMax: 3000,    // 偷一張信用卡最多私房錢
     stealCaught: 30,         // 被抓加的客訴（只有 cost）
+    autoLookUpOnFling: true, // 櫃台往上甩雜物／道具時自動抬頭看大臉爆頭
+    snapNav: true,           // 惡搞模式啟用窄版面＋三段卡位切頁
+    prankMaxShiftVw: 80,     // 惡搞模式 #world 寬 180vw，最大平移 80vw
     // 惡搞模式換成虛構院名（長的先換）
     branding: [
       ['臺大醫院總院', '嘴砲醫院總院'],
@@ -42,209 +57,333 @@
     ]
   };
 
-  // ================================================================ 台詞（可用 {patientName}、{queueLabel}）
+  // ================================================================ 台詞（台灣藥局地獄嘴砲版，無 AI 味）
   const LINES = {
     pharm: {
       threat: [
-        '再鬧我就叫保全喔！',
-        '你再這樣我真的要按警鈴囉！',
-        '欸，信不信我把你的藥袋收回去？',
-        '我數到三，把東西拿出來！',
-        '保全大哥就在隔壁，要不要請他過來？',
-        '我已經很客氣了，你不要逼我不客氣。',
-        '再不配合，我就請你回去重新排隊。',
-        '東西交出來，不然今天沒有藥。'
+        '你講話最好客氣一點，等一下要吞進肚子裡的東西現在在我手上。',
+        '東西快點交出來，不然這包我多送你兩顆助眠的，睡到明年。',
+        '再凹啊，我處方箋等下直接塞碎紙機，你明天從頭掛號。',
+        '再不配合，這袋我就當過號退回藥庫，看你今晚撐不撐得過去。',
+        '保全就在後面，他今天剛被老婆罵，正缺一個沙包。',
+        '你慢慢拖沒關係，反正領完這包下次搞不好直接領牌位。',
+        '東西交出來，不然我現在把你姓名印在黑名單貼玻璃上。',
+        '我數到三，不要逼我在調劑室拿傢伙出來。'
       ],
       taunt: [
-        '你很閒喔？後面還有人在排。',
-        '要聊天請去咖啡廳，這裡是藥局。',
-        '你的時間很寶貴，後面的人時間就不是時間喔？',
-        '請問你是來領藥，還是來領號碼牌的？',
-        '你再慢慢滑手機，我就先叫下一位了喔。',
-        '你在窗口前面站成雕像了喔？',
-        '這裡不是菜市場，不用殺價。',
-        '你不趕時間，我們可是很趕的。'
+        '剛剛算錢斤斤計較，現在號碼這麼大看不到，突發性眼盲喔？',
+        '對啦我就撿藥的，至少不像你撿角。',
+        '你這包藥沒救啦，健保不給付智商。',
+        '批價跑得比誰都快，叫號就變漸凍人喔？',
+        '耳朵跟眼睛壞一邊就算了，兩個一起壞你怎麼走進來的？',
+        '看診看那麼久，醫生沒順便幫你轉身心科喔？',
+        '後面二十個都在瞪你，當自己進場走紅毯喔？',
+        '要發呆去旁邊家屬區，不要站窗口卡風水。'
       ],
       slam: [
-        '（拍桌）注意一下，這裡是藥局窗口！',
-        '（砰！）安靜一點好不好！',
-        '（拍桌）我再說一次，請出示證件！',
-        '（砰！）不好意思，手滑。',
-        '（拍桌）桌上有蚊子，真的。',
-        '（砰！）現在是誰在管這個窗口？',
-        '（拍桌）請注意用詞喔！',
-        '（砰砰！）我的耐心也是有限的！'
-      ]
+        '（砰！）當這裡許願池喔？東西亂丟就想變出藥？',
+        '（砰！）玻璃很貴，但打你比較划算。',
+        '（砰！）講三遍還聽不懂，健保卡要不要順便換殘障手冊？',
+        '（砰！）再敲一次玻璃，你手跟這張桌子今天只能留一個。',
+        '（砰！）耳屎清一下再出來看醫生好不好？',
+        '（砰！）前面螢幕字比你臉還大，到底在看哪裡？'
+      ],
+      throwClutter: {
+        blood_slip: [
+          '抽血單放藥局幹嘛？要我拿針幫你抽喔？',
+          '這裡發藥的不是抽血站，單子拿回去自己刺。'
+        ],
+        med_receipt: [
+          '繳費收據塞這裡幹嘛？當我要幫你報稅喔？',
+          '這裡藥局不是資源回收場，垃圾自己帶回去吃。'
+        ],
+        reg_ticket: [
+          '舊號碼牌留著拜祖先喔？拿走！',
+          '這張過期號碼牌貼你額頭剛好。'
+        ],
+        banknote: [
+          '這張拿回去，夠你去隔壁掛眼科。',
+          '擺錢出來炫富喔？拿去掛身心科啦。'
+        ],
+        credit_card: [
+          '拿信用卡領藥，你要刷分期還是買一送一？',
+          '這張刷不出來你的智商啦，換健保卡！'
+        ]
+      },
+      weapon: {
+        bat: [
+          '你以為只有馬路上有球棒隊喔？藥局櫃台底下也有啦。',
+          '再拍一次玻璃，我拿鋁棒幫你做免費骨質密度檢測。',
+          '來，幫你打一發全壘打直接保送急診。'
+        ],
+        backscratcher: [
+          '阿伯你剛說肩頸痠痛對吧？藥師免費幫你敲兩下。',
+          '叩叩叩，裡面聽起來空空的欸，水要倒出來喔。',
+          '沒事，幫你提神醒腦，免得又忘記帶健保卡。'
+        ],
+        alcohol: [
+          '幫你消個毒，剛剛嘴巴噴太多糞了。',
+          '75% 酒精免費噴，口臭順便處理一下。'
+        ],
+        alcoholCombo: [
+          '流血了要消毒啊，這叫專業藥事照護，忍一下喔！',
+          '幫你清創一下免得破傷風，不用收部分負擔！'
+        ],
+        stapler: [
+          '剛剛不是很有意見？幫你嘴角收個邊，防漏風。',
+          '字那麼多誰要看，幫你釘起來比較安靜。'
+        ],
+        scanner: [
+          '嗶不出來欸，你這顆頭是不是過期條碼？',
+          '順便幫你照個眼底，嗯，一片漆黑跟你的未來一樣。',
+          '系統顯示查無腦部資料，我先幫你掛神經內科喔。'
+        ]
+      }
     },
     patient: {
       throw: [
-        '欸！你丟我？！我是病人耶！',
-        '痛痛痛！紙團也是會痛的好不好！',
-        '你有沒有禮貌啊？！我要投訴你！',
-        '喂！{queueLabel} 號的在這裡，不是靶子！',
-        '你丟到我的眼鏡了啦！',
-        '我只是來領藥而已，到底做錯什麼？！',
-        '你剛剛是不是丟我？我有看到喔！',
-        '這是什麼服務態度啦！'
+        '靠北你丟三小？！藥還沒拿到先吃你一記暗器喔？！',
+        '幹你丟我眼鏡！！這副配八千你這個月白做工了啦！！',
+        '丟很準喔？難怪發藥發那麼慢，平常在裡面練投球是不是？！',
+        '喂！{queueLabel} 號在這裡不是你的標靶欸！！',
+        '靠北你把垃圾往我臉上甩？！我要叫記者來！！',
+        '幹什麼鬼東西糊我一臉？！你等下不要下班！！'
+      ],
+      throwClutter: {
+        blood_slip: [
+          '靠北那是我的抽血單！！不見了你幫我重抽喔？！',
+          '幹你把抽血單甩我臉上？！我剛空腹八小時欸！！'
+        ],
+        med_receipt: [
+          '那張收據我要請保險的欸！！破掉你賠喔幹！！',
+          '靠北把收據揉成這樣砸我，你薪水準備拿來賠！！'
+        ],
+        reg_ticket: [
+          '幹我只是忘記收起來，你用丟的是怎樣啦？！',
+          '靠北一張號碼牌也要丟我臉，你壓力很大喔？！'
+        ],
+        banknote: [
+          '幹你拿我自己的錢砸我臉？！有沒有天理啊？！',
+          '靠北用鈔票甩我臉很爽是不是？！拿回來啦！！'
+        ],
+        credit_card: [
+          '幹這張白金卡被你甩歪了！！刮花你賠得起喔？！',
+          '靠北拿錯一下而已，有必要把卡當飛鏢射我嗎？！'
+        ]
+      },
+      glassMiss: [
+        '砸玻璃幹嘛啦，要拆醫院喔？！',
+        '靠北嚇死我，你丟那麼歪還想打人喔？',
+        '玻璃都快被你砸破了，你們醫院不管管喔？！'
       ],
       punch: [
-        '哎唷！你、你竟然動手？！',
-        '我的臉！我這張臉很貴的欸！',
-        '打人是犯法的你知不知道！',
-        '你這個藥師怎麼這麼粗魯！',
-        '我要告訴你們主任！',
-        '好痛！我只是問一下副作用而已耶！',
-        '剛剛那一拳，我有錄到喔！',
-        '你以為你是拳擊手嗎？！'
+        '幹你真的打喔？！你不要跑！！我馬上躺地上演給監視器看！！',
+        '靠北打這麼大力，你平常是在調劑室練拳擊喔？！',
+        '好啊打臉啊，等一下我去驗傷順便把十年前的舊傷一起算進去！！',
+        '你手勁這麼大不去推拿來這裡撿藥幹嘛啦？！',
+        '幹！！我這張臉剛打完肉毒欸！！歪掉你賠十萬！！',
+        '靠北還連打！！這裡是藥局還是格鬥場啦！！'
+      ],
+      bat: [
+        '幹你娘從哪裡變出來的球棒？！這算殺人未遂喔！！',
+        '嗚啊！！我腦漿快被你敲出來了啦！！急診！！叫急診！！',
+        '靠北醫院藥師配球棒是三小政策啦！！'
+      ],
+      backscratcher: [
+        '幹很煩欸！！一直叩叩叩敲我頭頂是有病喔？！',
+        '靠北你拿阿嬤的搥背棒敲我幹嘛啦！！好痛又好蠢！！',
+        '不要再敲了啦！！我頭頂腫一包了啦幹！！'
+      ],
+      alcohol: [
+        '咳咳咳！！靠北你噴酒精在我眼睛上幹嘛啦！！',
+        '幹好嗆！！我是領藥不是來做清消的啦！！'
+      ],
+      alcoholCombo: [
+        '幹好痛！！你噴酒精在我鼻血上是有病喔？！！啊——！！',
+        '啊啊啊！！傷口在燒啦！！你這叫蓄意虐待啦幹！！'
+      ],
+      stapler: [
+        '唔唔唔！！唔唔！！（嘴被釘書針封死）',
+        '唔——！！唔唔唔！！（瘋狂扯嘴角）'
+      ],
+      scanner: [
+        '幹你照三小！！眼睛快瞎了啦！！免費幫我做近視雷射喔？！',
+        '靠北紅光直接射瞳孔！！眼前白茫茫一片看不到啦！！'
+      ],
+      muted: [
+        '唔唔唔！！唔唔！！',
+        '唔——！！唔唔唔！！（嘴被釘住講不出來）',
+        '唔唔…唔！！（眼神充滿殺氣）'
       ],
       threat: [
-        '你、你威脅我？！我要叫你們主管來！',
-        '你嚇我喔？我可是這裡的常客欸！',
-        '叫保全就叫保全，我才不怕！……我有點怕。',
-        '我什麼都沒做耶，你幹嘛這麼兇？',
-        '小聲一點啦，大家都在看。',
-        '你這種態度，我要寫信給院長信箱喔！',
-        '好啦好啦，不要這麼兇嘛。',
-        '威脅病人是不對的喔！'
+        '叫保全就叫保全啊，看他敢不敢碰我一根寒毛！',
+        '靠北你威脅我喔？我女婿認識你們立委欸你試試看！',
+        '小聲一點啦，等下我開直播大家一起評理！',
+        '講那麼狠幹嘛啦……好啦我看看還有沒有東西。',
+        '你繼續兇啊，我手機早就開始錄音了！',
+        '領健保薪水還敢嗆納稅人，你明天等著看社會新聞！'
       ],
       taunt: [
-        '你說什麼？！我有繳健保費欸！',
-        '後面的人都不急，你急什麼啦！',
-        '你的服務態度我會記住的！',
-        '我只是想確認一下而已，哪有很閒！',
-        '你這樣講話，我真的很委屈耶！',
-        '我排了兩個鐘頭，現在換你嗆我？',
-        '好啦好啦，我動作快一點就是了。',
-        '欸，你有沒有同理心啊？'
+        '靠北我有繳健保費欸，聽你酸我幹嘛？！',
+        '後面的人都不急你在急三小啦！',
+        '嘴這麼臭難怪只能在窗口吹冷氣撿藥！',
+        '我排兩個小時聽你講這個？！你名牌給我看清楚！',
+        '好啦好啦我動作快一點就是了，兇屁喔！',
+        '等一下投訴單我寫滿滿三張，幫你升職加薪啦！'
       ],
       slam: [
-        '嚇我一跳！桌子壞了你要賠喔！',
-        '拍桌是要嚇誰啦！',
-        '你桌子很硬耶，手不痛嗎？',
-        '哇！嚇死我了！心臟差點跳出來！',
-        '你這樣大聲，我才不會怕！……好啦有一點。',
-        '我要把這件事貼到評價網站上！'
+        '幹嚇死我！！桌子裂掉算你的喔！',
+        '拍那麼大力手不會斷喔？發瘋啦？！',
+        '靠北心臟差點停掉，等下倒在這裡你就賠大了！',
+        '大聲我就會怕喔？！……好啦我小聲一點。',
+        '拍桌耍流氓喔？這裡有監視器啦！'
       ],
       blood: [
-        '你、你打出血了啦！！我要驗傷！！',
-        '血！有血！我流血了啦！！',
-        '這是鼻血還是我的人生啊！！',
-        '你完了，我要去急診開驗傷單！',
-        '我的衣服！這件很貴的欸！',
-        '流血了啦！有沒有護理師！'
+        '幹我流血了！！不要動！！讓我自拍一張，這張夠我買台新車！！',
+        '流血了啦！！有沒有記者！！（順手把鼻血抹到衣服上看起來更慘）',
+        '靠北我剛抽完血又被你打到流血，你是要把我放血放到乾喔？！',
+        '這件衣服上禮拜才買的欸！！你年終跟這滴血一起說掰掰吧！！',
+        '血！！噴血了！！我等下直接去急診開腦震盪驗傷單！！'
       ],
       comply: [
-        '好啦好啦！我拿出來就是了，不要兇嘛！',
-        '我、我找找看喔……啊，在這裡在這裡！',
-        '欸你不要這樣，我拿給你就是了。',
-        '我剛剛只是在找而已，你急什麼啦。',
-        '拿去拿去！下次我一定記得帶！',
-        '好可怕……我都放上來了，可以了嗎？',
-        '你早說嘛，我手腳很快的啦！',
-        '我拿了我拿了，保全就不用了喔！'
+        '好啦好啦！！都在這裡了，不要把藥丟掉啦！',
+        '幹那麼兇幹嘛，我剛只是夾在皮夾裡啦，拿去！',
+        '拿去拿去！下次我不來你這窗口了行不行！',
+        '好可怕……都放桌上了，不要拿球棒出來拜託！',
+        '我拿出來了啦，你把東西收回去喔！'
       ],
       flee: [
-        '我、我下次再來啦！',
-        '太可怕了，我去隔壁排隊！',
-        '你們這家藥局我不來了！……明天再來。',
-        '救命啊！藥師發飆了！',
-        '我我我先回去了，你們慢慢忙！',
-        '我去上個廁所，等一下再來！',
-        '不領了不領了，我要回家睡覺！',
-        '保全！呃……算了，我自己跑。'
+        '幹這家醫院藥師會打人！！我不領了！！',
+        '靠北太恐怖了，我去隔壁 B 窗排！！',
+        '救命啊！！藥師發瘋啦！！',
+        '我不來了！！……明天換個窗口再來。',
+        '算了這包藥不要吃了，保命要緊！！'
       ]
     },
-    // 偷信用卡：藥師偷到時的內心話、被抓時病人的反應
     steal: [
-      '（嘿嘿，這張就當作我的辛苦費。）',
-      '（口袋滿了，今天晚餐加菜。）',
-      '（神不知鬼不覺，我是專業的。）',
-      '（反正他也不會發現……應該。）',
-      '（這個月的手搖飲有著落了。）',
-      '（噓，大家都沒看到。）',
-      '（這是私房錢，不是贓款，要分清楚。）',
-      '（我只是替它找個新家而已。）'
+      '這算精神賠償，健保點值那麼爛我自己補。',
+      '剛剛罵我撿藥的，現在撿到一張卡，剛好而已。',
+      '放桌上都顧不好，留著也是被詐騙集團騙走，不如給我。',
+      '領藥順便做公益，幫低薪藥師加個滷蛋。',
+      '感謝乾爹，今天下班吃好一點。',
+      '這不叫偷，這叫自費藥事服務費。'
+    ],
+    stealCash: [
+      '一百塊也好，蒼蠅腿也是肉。',
+      '一張小朋友入袋，今天值班突然沒那麼想離職了。',
+      '皮夾那麼厚少一張不會發現啦，阿彌陀佛。',
+      '這張算你剛剛嘴砲的精神撫慰金，剛剛好。',
+      '藥局薪水漲不動，只好靠窗口副業自救。'
+    ],
+    stealBlind: [
+      '趁他揉眼睛全部掃進白袍口袋，專業！',
+      '眼前一片白對吧？那桌上這些錢就先幫你保管囉。',
+      '條碼槍照完順手摸錢，這才叫一條龍服務。'
     ],
     caught: [
-      '欸！那是我的卡！你放口袋是什麼意思？！',
-      '你剛剛是不是把我的卡放進口袋？我有看到喔！',
-      '把卡還給我！我是來領藥，不是來捐款的！',
-      '你的手在幹嘛？！那張卡是我的欸！',
-      '抓到了吧！我的卡怎麼會在你口袋旁邊？！',
-      '喂！你收我的卡幹嘛？我又沒有說要送你！',
-      '藥師你不要亂來喔，我要報警囉！',
-      '我的卡！我的卡！你不要跑！'
+      '欸手縮回去喔！！你剛剛是不是在背我後面那三碼？！',
+      '靠北你偷我信用卡幹嘛，我這張早就刷爆了啦！！還我！！',
+      '好膽在監視器下面摸我東西？！你們醫院欠薪欠成這樣喔？！',
+      '欸！！我都看到你往白袍口袋塞了！！吐出來喔幹！！',
+      '抓到了吧！！搶劫喔藥師搶病人錢喔！！'
     ],
-    // 糾紛事件：title 是橫幅標題，lines 是病人說的話
+    caughtCash: [
+      '欸！！那張是我等下坐計程車的錢！！吐出來喔幹！！',
+      '靠北連現金都摸？！你口袋裝那麼多鈔票是當提款機喔？！',
+      '抓到了！！藥師在窗口偷抽病人現金！！快叫保全！！'
+    ],
     dispute: [
       {
         kind: 'phone',
-        title: '📱 領藥人掏出手機開始錄影',
+        title: '📱 領藥人掏出手機開直播',
         lines: [
-          '我要上傳網路爆料社團！',
-          '我已經開直播了喔，大家來看看這家藥局！',
-          '這段影片會讓你上新聞喔！',
-          '我要把影片傳到每一個群組！',
-          '各位鄉親，來看看這位藥師的服務態度！',
-          '我先錄起來，等一下剪給你們院長看！'
+          '各位鄉親快來看！！嘴砲醫院藥師在窗口打人啦！！',
+          '我已經上網路爆料社團直播了喔，你明天直接紅！！',
+          '大家幫我截圖他名牌！！這段影片一定上今晚新聞！！',
+          '我看你這張藥師執照能撐到幾點！！'
         ]
       },
       {
         kind: 'family',
-        title: '📞 領藥人打電話叫家屬',
+        title: '📞 領藥人打電話撂人',
         lines: [
-          '你給我等著，我叫我兒子來！',
-          '喂？阿嬤，你快來藥局，有人欺負我！',
-          '我女婿在市政府上班喔，你等著！',
-          '喂，老公，你馬上過來，我在藥局被欺負了！',
-          '我叫我姪子來，他是練過的！',
-          '我先打給我媽，叫她來幫我講道理！'
+          '喂阿明！你馬上帶兩個朋友來藥局，有人在這裡欺負你老爸！',
+          '喂我女婿在市政府上班喔，你現在就把名字報上來！',
+          '老公你快過來，藥師剛剛差點把我送去急診！',
+          '喂！幫我打給議員服務處，嘴砲醫院的藥師在發瘋！'
         ]
       },
       {
         kind: 'security',
-        title: '🛡️ 保全走了過來：「發生什麼事？」',
+        title: '🛡️ 保全衝過來：「窗口發生什麼事？！」',
         lines: [
-          '保全大哥你來得正好，他一直欺負我！',
-          '就是他！他又丟我又打我！',
-          '我只是來領藥，他一直對我兇！',
-          '你快把他帶走，我要換一個藥師！',
-          '大哥你看，我整個人都紅了啦！',
-          '你要幫我主持公道喔，我是良民！'
+          '保全你來得正好！！就是他！！剛剛又拿傢伙打我又摸我錢！！',
+          '大哥你看我整張臉都血！！快把他壓制起來！！',
+          '你快幫我叫警察，這個藥師根本失控了！！',
+          '我要換一個正常的藥師，不要這個瘋子！！'
         ]
       }
     ],
     gameOver: [
-      '院長聽說你把窗口變成格鬥場，請你到辦公室喝茶。',
-      '客訴信像雪片一樣飛來，院長親自打電話約談。',
-      '今天的客訴量創下藥局紀錄，你被請去院長室。',
-      '民意代表打來關切，院長請你立刻到院長室報到。',
-      '網路上的爆料留言破萬，院長請你過去說明。',
-      '病人的家屬已經在院長室外面排隊了。'
+      '【快訊】嘴砲醫院爆醫暴反轉！藥師於窗口徒手放倒數名民眾，院方回應：該員平時表現良好，疑因處方量過大導致手部不自主抽動。',
+      '急診室剛打來靠北，你一個人送過去的病人比外面連環車禍還多。',
+      '今天客訴單印到碳粉夾沒墨，院長算了一下，換掉你比買碳粉便宜。',
+      '民代剛剛進院長室泡茶了，院長叫你把藥師章交出來，抽屜順便清一清。',
+      '網路爆料影片破十萬轉發，院方公關已經幫你擬好離職聲明了。'
     ],
     grade: {
-      stash: '口袋裡多了一筆私房錢，記得別讓財務室看到。',
-      costHigh: '客訴值逼近爆表，院長已經在準備茶水了。',
-      costMid: '惡搞得很盡興，但客訴也不少，記得寫悔過書。',
-      costLow: '相當克制的惡搞，病人還能笑著離開。',
-      chaosHigh: '這個窗口今天是演藝廳，觀眾都看得很開心。',
-      chaosMid: '鬧得剛剛好，病人和藥師都還能回家吃飯。',
-      chaosLow: '今天很乖，下次可以再放肆一點。'
+      stash: ' 另外私房錢入袋，記得別讓會計室看到。',
+      costHigh: '客訴差點破百，院長室茶已經泡好等你了。',
+      costMid: '病人活著走出去算你留情了，心理創傷大概還要掛三次身心科，幫醫院創造回診率。',
+      costLow: '今天下手偏輕，還算克制，病人沒躺擔架離開。',
+      chaosHigh: '今天這窗口根本急診外包部，比你值班薪水還精彩。',
+      chaosMid: '打得剛剛好，病人回家還要冰敷兩天。',
+      chaosLow: '整場一個都沒打到見血，你是不是忘記自己開的是惡搞模式？'
     }
   };
 
   // ================================================================ 臉部素材清單（往上看病人的臉）
-  // 每種長相一筆；images 的 key 是表情：calm／angry／hit／bleeding／aggrieved／scared，value 是圖片路徑（放 img/faces/，
-  // 一般 <img src>，雙擊 file:// 也能載入）。長相條件 gender('M'|'F')、elderly、glasses、mask 沒寫就是「不限」，
-  // 符合條件最多的那一筆優先。清單是空的、或該表情沒有圖片（或圖片載入失敗）時，退回用 SVG 畫。
-  // 格式與檔名規則見 docs/臉部素材規格.md。範例（有圖時照這個格式加進來）：
-  //   { code: 'f-adult', gender: 'F', elderly: false, images: { calm: 'img/faces/f-adult-calm.png', angry: 'img/faces/f-adult-angry.png' } }
   const PRANK_FACES = [];
   const FACE_EXPRS = ['calm', 'angry', 'hit', 'bleeding', 'aggrieved', 'scared'];
-  const HIT_FACE_MS = 400; // 剛被揍或砸中的表情維持多久
+  const HIT_FACE_MS = 450;
 
   const C = PRANK_CONFIG;
   const STORAGE_KEY = 'pharmacyPrankMode';
+
+  // ================================================================ 道具與五把武器定義
+  const ITEMS = [
+    { id: 'paper', name: '紙團', soft: true, svg: '<svg viewBox="0 0 32 32"><path d="M16 4l5 2 6 5-1 7 3 5-5 5-7 1-6-3-5-5 1-7 4-6z" fill="#f3f0e6" stroke="#8c8672" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 12l6 3-3 5M20 10l-2 6 6 2" fill="none" stroke="#a9a38c" stroke-width="1.2"/></svg>' },
+    { id: 'eraser', name: '橡皮擦', soft: false, svg: '<svg viewBox="0 0 32 32"><rect x="3" y="10" width="26" height="13" rx="3" fill="#f4a7b2" stroke="#9c4b58" stroke-width="1.6"/><rect x="3" y="10" width="11" height="13" rx="3" fill="#6fa8dc" stroke="#3c6e9f" stroke-width="1.6"/></svg>' },
+    { id: 'box', name: '空藥盒', soft: false, svg: '<svg viewBox="0 0 32 32"><path d="M4 11l12-6 12 6v14l-12 5-12-5z" fill="#e8f5ee" stroke="#2c7a5a" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 11l12 5 12-5M16 16v14" fill="none" stroke="#2c7a5a" stroke-width="1.4"/><rect x="18" y="19" width="7" height="3" fill="#2c7a5a"/></svg>' },
+    { id: 'cap', name: '筆蓋', soft: false, svg: '<svg viewBox="0 0 32 32"><g transform="rotate(-35 16 16)"><rect x="12" y="3" width="8" height="26" rx="4" fill="#3f6fb5" stroke="#233f6b" stroke-width="1.6"/><rect x="12" y="20" width="8" height="4" fill="#233f6b"/></g></svg>' }
+  ];
+
+  const WEAPONS = [
+    {
+      id: 'fist', name: '徒手', key: '1',
+      svg: '<svg viewBox="0 0 32 32"><rect x="7" y="11" width="18" height="14" rx="5" fill="#f4c29f" stroke="#7a4b2a" stroke-width="1.8"/><path d="M11 11v5M16 11v5M21 11v5" stroke="#7a4b2a" stroke-width="1.6" stroke-linecap="round"/></svg>'
+    },
+    {
+      id: 'bat', name: '球棒', key: '2',
+      svg: '<svg viewBox="0 0 32 32"><g transform="rotate(-42 16 16)"><path d="M14 29 L14 19 L12 4 Q16 1 20 4 L18 19 L18 29 Z" fill="#d9dfe4" stroke="#3b4852" stroke-width="1.6"/><rect x="13" y="25" width="6" height="4" rx="1" fill="#2b2b2b"/></g></svg>'
+    },
+    {
+      id: 'backscratcher', name: '搥背棒', key: '3',
+      svg: '<svg viewBox="0 0 32 32"><g transform="rotate(-38 16 16)"><rect x="14" y="10" width="4" height="20" rx="2" fill="#c98e4c" stroke="#6e441b" stroke-width="1.5"/><ellipse cx="16" cy="8" rx="7" ry="4.5" fill="#a8632b" stroke="#5e3210" stroke-width="1.6"/></g></svg>'
+    },
+    {
+      id: 'alcohol', name: '75%酒精', key: '4',
+      svg: '<svg viewBox="0 0 32 32"><path d="M12 12 L20 12 L22 28 L10 28 Z" fill="#dff6ff" stroke="#2d7c9c" stroke-width="1.6" stroke-linejoin="round"/><rect x="13" y="7" width="6" height="5" fill="#2d7c9c"/><path d="M11 7 L23 7 L25 9" stroke="#1e536b" stroke-width="2" fill="none" stroke-linecap="round"/><text x="16" y="23" text-anchor="middle" font-size="7" font-weight="900" fill="#1e536b">75%</text></svg>'
+    },
+    {
+      id: 'stapler', name: '釘書機', key: '5',
+      svg: '<svg viewBox="0 0 32 32"><path d="M4 22 L28 22 L28 26 L4 26 Z" fill="#637078" stroke="#222a2e" stroke-width="1.5"/><path d="M5 17 L25 11 L28 19 L6 22 Z" fill="#c6372f" stroke="#5e1612" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+    },
+    {
+      id: 'scanner', name: '條碼槍', key: '6',
+      svg: '<svg viewBox="0 0 32 32"><path d="M6 10 L22 8 L25 15 L14 17 L12 27 L7 26 L9 17 L5 15 Z" fill="#3a4a52" stroke="#182126" stroke-width="1.5" stroke-linejoin="round"/><line x1="25" y1="11" x2="31" y2="10" stroke="#ff2626" stroke-width="2.6" stroke-linecap="round"/></svg>'
+    }
+  ];
 
   // ================================================================ 小工具
   const G = () => global.PharmacyGame;
@@ -268,15 +407,27 @@
   }
   function mode() { const s = S(); return s ? s.prankMode : 'off'; }
   function isCost() { return mode() === 'cost'; }
+  function isMutedNow() { return Date.now() < cur.muteUntil; }
+  function isBlindedNow() { return Date.now() < cur.blindUntil; }
 
   // ================================================================ 本輪統計與目前病人
   let R = freshRun();
   let cur = freshPatient(null);
+  let selectedWeapon = 'fist';
+  let comboCount = 0;
+  let lastComboTime = 0;
+
   function freshRun() {
-    return { throws: 0, punches: 0, threats: 0, taunts: 0, slams: 0, disputes: 0, bloodPatients: 0, fled: 0, steals: 0, caught: 0, stash: 0, complaint: 0, over: false };
+    return {
+      throws: 0, punches: 0, threats: 0, taunts: 0, slams: 0,
+      disputes: 0, bloodPatients: 0, fled: 0,
+      steals: 0, stealCash: 0, caught: 0, stash: 0,
+      combos: 0, complaint: 0, over: false,
+      weaponHits: { fist: 0, bat: 0, backscratcher: 0, alcohol: 0, stapler: 0, scanner: 0 }
+    };
   }
   function freshPatient(key) {
-    return { key, hits: 0, anger: 0, disputed: false, blooded: false, splats: 0, upSplats: 0 };
+    return { key, hits: 0, anger: 0, disputed: false, blooded: false, splats: 0, upSplats: 0, muteUntil: 0, blindUntil: 0 };
   }
 
   function visitKey() {
@@ -287,15 +438,50 @@
     const s = S();
     return !!(s && s.prankMode !== 'off' && s.started && !s.paused && !s.finished && s.currentVisit && s.session);
   }
+
+  function syncStatusTags() {
+    const av = $('patient-avatar-wrap');
+    const muted = isMutedNow();
+    const blinded = isBlindedNow();
+    if (av) {
+      av.classList.toggle('prank-muted', muted);
+      av.classList.toggle('prank-blinded', blinded);
+    }
+    const tags = $('prank-status-tags');
+    if (tags) {
+      tags.innerHTML = '';
+      if (muted) {
+        const sec = Math.max(1, Math.ceil((cur.muteUntil - Date.now()) / 1000));
+        const sp = document.createElement('span');
+        sp.className = 'prank-status-pill prank-status-mute';
+        sp.textContent = `📎 釘嘴靜音 ${sec}s`;
+        tags.appendChild(sp);
+      }
+      if (blinded) {
+        const sec = Math.max(1, Math.ceil((cur.blindUntil - Date.now()) / 1000));
+        const sp = document.createElement('span');
+        sp.className = 'prank-status-pill prank-status-blind';
+        sp.textContent = `😵 雷射失明 ${sec}s（偷錢 0% 抓包）`;
+        tags.appendChild(sp);
+      }
+    }
+    // 釘嘴時間過期就拿掉嘴上的訂書針視覺
+    if (!muted) document.querySelectorAll('.prank-staple-mark').forEach((n) => n.remove());
+    if (!blinded) document.querySelectorAll('.prank-blind-mark').forEach((n) => n.remove());
+    const p = $('prank-pocket');
+    if (p) p.classList.toggle('prank-pocket-blind', blinded);
+  }
+
   // 病人換人就清掉怒氣、命中數與血花
   function sync() {
     if (mode() === 'off') return;
     const st = S();
-    if (st && st.finished) hideBanner(); // 結算或結束畫面出現時收掉橫幅（橫幅層級比對話框高）
+    if (st && st.finished) hideBanner();
     const key = visitKey();
     if (key !== cur.key) {
       cur = freshPatient(key);
       hitUntil = 0;
+      comboCount = 0;
       clearPatientUI();
     }
     const row = $('prank-row');
@@ -308,11 +494,12 @@
         upBar.querySelectorAll('.prank-up-btn').forEach((b) => { b.disabled = !ok; });
         upBar.querySelectorAll('.prank-item').forEach((n) => n.classList.toggle('prank-item-off', !ok));
       }
-      // 開了對話框、暫停、結束時自動回到櫃台
       if (upOpen && (!s || !s.started || s.paused || s.finished || modalOpen())) exitUp();
     }
+    syncStatusTags();
     refreshFace();
   }
+
   function vars() {
     const s = S();
     const rx = s && s.currentVisit ? s.currentVisit.rxList[0] : null;
@@ -322,39 +509,133 @@
     const v = vars();
     return text.replace(/\{patientName\}/g, v.patientName).replace(/\{queueLabel\}/g, v.queueLabel);
   }
-  function patientSay(text) {
+  function patientSay(text, opts) {
     const s = S();
-    // 委屈大對話框還在（沒被 cost 模式的命中收掉）時維持大框，惡搞台詞不能順便解除遮擋
+    const actual = (!opts || !opts.raw) && isMutedNow() ? pick(LINES.patient.muted) : fill(text);
     if (s && s.session && s.session.aggrieved) {
-      G().setPatientBubble(fill(text), true, '💢 委屈的領藥人');
+      G().setPatientBubble(actual, true, '💢 委屈的領藥人');
       return;
     }
-    const label = cur.hits > 0 || cur.anger > 0 ? '💢 氣炸的領藥人' : '領藥人';
-    G().setPatientBubble(fill(text), false, label);
+    const label = isMutedNow() ? '🤐 被釘嘴的領藥人' : (cur.hits > 0 || cur.anger > 0 ? '💢 氣炸的領藥人' : '領藥人');
+    G().setPatientBubble(actual, false, label);
   }
   function pharmSay(text) { G().setPharmacistBubble(text); }
+
+  function selectWeapon(id) {
+    if (!WEAPONS.some((w) => w.id === id)) id = 'fist';
+    selectedWeapon = id;
+    document.querySelectorAll('.prank-wbtn').forEach((b) => {
+      const on = b.dataset.weapon === id;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  // ================================================================ 三段卡位切頁（選項 1）
+  const SNAP_STOPS = [0, 0.5, 1.0];
+  let wheelCooldown = 0;
+
+  function currentStopIdx() {
+    const s = S();
+    if (!s) return 1;
+    const p = s.cameraTarget !== null ? s.cameraTarget : s.cameraPos;
+    if (p < 0.25) return 0;
+    if (p > 0.75) return 2;
+    return 1;
+  }
+  function snapStep(dir) {
+    const s = S();
+    if (!s || !s.started || s.paused || s.finished || modalOpen() || upOpen) return false;
+    const nextIdx = Math.max(0, Math.min(2, currentStopIdx() + dir));
+    s.cameraTarget = SNAP_STOPS[nextIdx];
+    return true;
+  }
+  function onEdgeLeftClick(ev) {
+    if (mode() === 'off' || upOpen) return;
+    ev.stopPropagation();
+    if (snapStep(-1)) sfx('playClick');
+  }
+  function onEdgeRightClick(ev) {
+    if (mode() === 'off' || upOpen) return;
+    ev.stopPropagation();
+    if (snapStep(1)) sfx('playClick');
+  }
+  function onSnapWheel(ev) {
+    if (mode() === 'off' || upOpen || !C.snapNav) return;
+    const s = S();
+    if (!s || !s.started || s.paused || s.finished || modalOpen()) return;
+    if (ev.target && ev.target.closest && ev.target.closest('.summary-log-list, .settings-body, .briefing-body')) return;
+    const now = Date.now();
+    if (now < wheelCooldown) return;
+    const delta = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
+    if (Math.abs(delta) < 12) return;
+    wheelCooldown = now + 220;
+    snapStep(delta > 0 ? 1 : -1);
+  }
+  function onViewportScroll() {
+    const vp = $('viewport');
+    if (vp && (vp.scrollLeft !== 0 || vp.scrollTop !== 0)) {
+      vp.scrollLeft = 0;
+      vp.scrollTop = 0;
+    }
+  }
+  function onRightClickClearWeapon(ev) {
+    if (mode() === 'off' || selectedWeapon === 'fist') return;
+    if (ev.target && ev.target.closest && ev.target.closest('.player-pharm-stamp')) return;
+    if (upOpen || (ev.target && ev.target.closest && ev.target.closest('#window-glass, #prank-up'))) {
+      ev.preventDefault();
+      selectWeapon('fist');
+      sfx('playClick');
+    }
+  }
 
   // ================================================================ 畫面：建立與移除
   let built = false;
   let builtMode = 'off';
   let syncTimer = null;
   let ghost = null;
+  let ghostTrail = [];
+  let ghostItem = null;
+  let ghostStartX = 0;
+  let ghostStartY = 0;
+  let docGhost = null;
+  let docTrail = [];
+  let activeDraggedDom = null;
   let bannerTimer = null;
 
-  const ITEMS = [
-    { id: 'paper', name: '紙團', svg: '<svg viewBox="0 0 32 32"><path d="M16 4l5 2 6 5-1 7 3 5-5 5-7 1-6-3-5-5 1-7 4-6z" fill="#f3f0e6" stroke="#8c8672" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 12l6 3-3 5M20 10l-2 6 6 2" fill="none" stroke="#a9a38c" stroke-width="1.2"/></svg>' },
-    { id: 'eraser', name: '橡皮擦', svg: '<svg viewBox="0 0 32 32"><rect x="3" y="10" width="26" height="13" rx="3" fill="#f4a7b2" stroke="#9c4b58" stroke-width="1.6"/><rect x="3" y="10" width="11" height="13" rx="3" fill="#6fa8dc" stroke="#3c6e9f" stroke-width="1.6"/></svg>' },
-    { id: 'box', name: '空藥盒', svg: '<svg viewBox="0 0 32 32"><path d="M4 11l12-6 12 6v14l-12 5-12-5z" fill="#e8f5ee" stroke="#2c7a5a" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 11l12 5 12-5M16 16v14" fill="none" stroke="#2c7a5a" stroke-width="1.4"/><rect x="18" y="19" width="7" height="3" fill="#2c7a5a"/></svg>' },
-    { id: 'cap', name: '筆蓋', svg: '<svg viewBox="0 0 32 32"><g transform="rotate(-35 16 16)"><rect x="12" y="3" width="8" height="26" rx="4" fill="#3f6fb5" stroke="#233f6b" stroke-width="1.6"/><rect x="12" y="20" width="8" height="4" fill="#233f6b"/></g></svg>' }
-  ];
+  function buildWeaponBar(idPrefix) {
+    const wrap = document.createElement('div');
+    wrap.id = idPrefix + '-weapons';
+    wrap.className = 'prank-weapons';
+    WEAPONS.forEach((w) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'prank-wbtn' + (w.id === selectedWeapon ? ' active' : '');
+      b.dataset.weapon = w.id;
+      b.title = `${w.name}（快捷鍵 ${w.key}）`;
+      b.innerHTML = w.svg + `<span>${w.name}</span>`;
+      b.addEventListener('mousedown', (ev) => ev.preventDefault());
+      b.addEventListener('click', () => {
+        sfx('playClick');
+        selectWeapon(w.id);
+      });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
 
   function build() {
     document.body.classList.add('prank-on');
+    const st = S();
+    if (st) {
+      st.prankSnapNav = !!C.snapNav;
+      st.prankMaxShiftVw = C.snapNav ? C.prankMaxShiftVw : 120;
+    }
     if (built) return;
     built = true;
     builtMode = mode();
 
-    // 道具盤：放在「待領藥核對區」標題列中間，避開處方箋、健保卡與左右邊緣轉向區
+    // 道具盤（放大好抓，拖起往上甩可砸臉）
     const tray = document.createElement('div');
     tray.id = 'prank-tray';
     tray.className = 'prank-tray';
@@ -363,41 +644,57 @@
       const b = document.createElement('div');
       b.className = 'prank-item';
       b.dataset.item = it.id;
-      b.title = it.name;
+      b.title = `${it.name}（往上甩砸臉）`;
       b.innerHTML = it.svg;
       b.addEventListener('pointerdown', (ev) => startThrow(it, b, ev));
       tray.appendChild(b);
     });
-    // 口袋：同一列、緊接在道具之後；信用卡拖到這裡放開就是偷
+    $('desk-tray').appendChild(tray);
+
+    // 櫃台上緣：往上甩砸臉提示條
+    const flingZone = document.createElement('div');
+    flingZone.id = 'prank-fling-zone';
+    flingZone.className = 'prank-fling-zone';
+    flingZone.textContent = '▲ 往上甩出櫃台砸臉';
+    $('counter-surface').appendChild(flingZone);
+
+    // 底部超大「白袍口袋」（現金＋信用卡拖下來直接偷）
     const pocket = document.createElement('div');
     pocket.id = 'prank-pocket';
     pocket.className = 'prank-pocket';
-    pocket.title = '口袋（把信用卡拖到這裡）';
-    pocket.innerHTML = '<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M5 10 Q5 5 10 5 L24 5 Q29 5 29 10 L29 22 Q29 25 26 25 L8 25 Q5 25 5 22 Z" fill="#c98a4b" stroke="#6b4420" stroke-width="1.6" stroke-linejoin="round"/>' +
-      '<path d="M5 11 L29 11" stroke="#6b4420" stroke-width="1.4"/><circle cx="17" cy="11" r="3" fill="#f2d16b" stroke="#6b4420" stroke-width="1.2"/></svg>';
-    tray.appendChild(pocket);
-    $('desk-tray').appendChild(tray);
+    pocket.title = '白袍口袋（把現金或信用卡拖到這裡偷走）';
+    pocket.innerHTML =
+      '<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M5 10 Q5 5 10 5 L24 5 Q29 5 29 10 L29 22 Q29 25 26 25 L8 25 Q5 25 5 22 Z" fill="#c98a4b" stroke="#6b4420" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M5 11 L29 11" stroke="#6b4420" stroke-width="1.4"/><circle cx="17" cy="11" r="3" fill="#f2d16b" stroke="#6b4420" stroke-width="1.2"/></svg>' +
+      '<span id="prank-pocket-label" class="prank-pocket-label">白袍口袋（拖現金／信用卡下來偷）</span>';
+    document.body.appendChild(pocket);
+
     window.addEventListener('pointermove', onDocMove);
     window.addEventListener('pointerup', onDocUp, true);
+    window.addEventListener('contextmenu', onRightClickClearWeapon);
+    $('edge-left').addEventListener('click', onEdgeLeftClick);
+    $('edge-right').addEventListener('click', onEdgeRightClick);
+    $('viewport').addEventListener('wheel', onSnapWheel, { passive: true });
+    $('viewport').addEventListener('scroll', onViewportScroll);
 
-    // 惡搞按鈕（不用 .dlg-btn，避免被原本對話按鈕的處理攔到）
+    // 惡搞口頭按鈕
     const row = document.createElement('div');
     row.id = 'prank-row';
     row.className = 'prank-row';
-    [['threat', '再鬧我就叫保全喔'], ['taunt', '你很閒喔？後面還有人在排'], ['slam', '拍桌']].forEach(([act, label]) => {
+    [['threat', '再鬧叫保全'], ['taunt', '開嘴砲'], ['slam', '拍桌']].forEach(([act, label]) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'prank-btn';
       b.dataset.prankAct = act;
       b.textContent = label;
       b.disabled = true;
-      b.addEventListener('mousedown', (ev) => ev.preventDefault()); // 不留鍵盤焦點，免得按空白鍵連發
+      b.addEventListener('mousedown', (ev) => ev.preventDefault());
       b.addEventListener('click', () => doVerbal(act));
       row.appendChild(b);
     });
     $('dialogue-bar').appendChild(row);
 
-    // 頭像疊層（生氣表情、鼻血、星星）與窗口血花層
+    // 頭像疊層與透明打擊區
     const fx = document.createElement('div');
     fx.id = 'prank-avatar-fx';
     fx.className = 'prank-avatar-fx';
@@ -408,14 +705,13 @@
       '<circle class="prank-nose-drop" cx="35.5" cy="60" r="2.4" fill="#c8141c"/>' +
       '</svg><span class="prank-vein" aria-hidden="true">💢</span><div class="prank-stars"></div>';
     $('patient-avatar-wrap').appendChild(fx);
-    // 頭像上蓋一顆透明按鈕當「揍一拳」的點擊區：頭像在畫面左緣的轉向區內，
-    // 滑鼠停在 button 上時 game.js 不會轉動視角，這樣才點得到、也拖得到
+
     const hit = document.createElement('button');
     hit.id = 'prank-hit';
     hit.type = 'button';
     hit.className = 'prank-hit';
-    hit.setAttribute('aria-label', '揍一拳');
-    hit.addEventListener('mousedown', (ev) => ev.preventDefault()); // 不留焦點，免得按空白鍵連揍
+    hit.setAttribute('aria-label', '攻擊病人');
+    hit.addEventListener('mousedown', (ev) => ev.preventDefault());
     hit.addEventListener('click', onAvatarClick);
     $('patient-avatar-wrap').appendChild(hit);
 
@@ -433,7 +729,7 @@
     const testBadge = $('hud-test-badge');
     testBadge.parentNode.insertBefore(badge, testBadge.nextSibling);
 
-    // 私房錢（兩個惡搞模式都有）與客訴值（只有 cost 才建立；純搞笑不顯示）
+    // 私房錢與客訴值
     const scoreChip0 = document.querySelector('.hud-stats .stat-score');
     const stash = document.createElement('div');
     stash.id = 'hud-stash';
@@ -455,31 +751,47 @@
 
   function teardown() {
     document.body.classList.remove('prank-on');
+    const st = S();
+    if (st) {
+      st.prankSnapNav = false;
+      st.prankMaxShiftVw = 120;
+    }
     if (!built) return;
     built = false;
     clearInterval(syncTimer);
     syncTimer = null;
     removeGhost();
+    clearDocGhost();
     removeUpView();
     window.removeEventListener('pointermove', onDocMove);
     window.removeEventListener('pointerup', onDocUp, true);
-    ['prank-tray', 'prank-row', 'prank-avatar-fx', 'prank-hit', 'prank-blood-layer', 'hud-prank-badge', 'hud-complaint', 'hud-stash', 'prank-banner'].forEach((id) => {
+    window.removeEventListener('contextmenu', onRightClickClearWeapon);
+    if ($('edge-left')) $('edge-left').removeEventListener('click', onEdgeLeftClick);
+    if ($('edge-right')) $('edge-right').removeEventListener('click', onEdgeRightClick);
+    if ($('viewport')) {
+      $('viewport').removeEventListener('wheel', onSnapWheel);
+      $('viewport').removeEventListener('scroll', onViewportScroll);
+    }
+    ['prank-tray', 'prank-pocket', 'prank-fling-zone', 'prank-row', 'prank-avatar-fx', 'prank-hit', 'prank-blood-layer', 'hud-prank-badge', 'hud-complaint', 'hud-stash', 'prank-banner'].forEach((id) => {
       const n = $(id);
       if (n) n.remove();
     });
     const av = $('patient-avatar-wrap');
-    if (av) av.classList.remove('prank-angry', 'prank-bleeding');
+    if (av) av.classList.remove('prank-angry', 'prank-bleeding', 'prank-muted', 'prank-blinded');
   }
 
   function clearPatientUI() {
     const av = $('patient-avatar-wrap');
-    if (av) av.classList.remove('prank-angry', 'prank-bleeding');
+    if (av) av.classList.remove('prank-angry', 'prank-bleeding', 'prank-muted', 'prank-blinded');
     const layer = $('prank-blood-layer');
     if (layer) layer.innerHTML = '';
     const stars = document.querySelector('#prank-avatar-fx .prank-stars');
     if (stars) stars.innerHTML = '';
     document.querySelectorAll('#prank-avatar-fx .prank-minisplat').forEach((n) => n.remove());
-    ['prank-up-blood', 'prank-up-stars'].forEach((id) => { const n = $(id); if (n) n.innerHTML = ''; });
+    ['prank-up-blood', 'prank-up-stars', 'prank-up-marks', 'prank-status-tags'].forEach((id) => {
+      const n = $(id);
+      if (n) n.innerHTML = '';
+    });
   }
 
   function updateStash() {
@@ -495,20 +807,25 @@
     chip.classList.toggle('prank-complaint-hot', shown >= C.complaintMax * 0.7);
   }
 
-  // ================================================================ 效果
-  function shakeScreen() {
+  // ================================================================ 視覺特效與分部位打擊
+  function shakeScreen(power) {
+    const m = power || 1;
     anim($('viewport'), [
-      { transform: 'translate(0,0)' }, { transform: 'translate(-6px,3px)' }, { transform: 'translate(5px,-3px)' },
-      { transform: 'translate(-3px,2px)' }, { transform: 'translate(0,0)' }
-    ], { duration: 260, easing: 'ease-out' });
+      { transform: 'translate(0,0)' },
+      { transform: `translate(${-6 * m}px,${3 * m}px)` },
+      { transform: `translate(${6 * m}px,${-4 * m}px)` },
+      { transform: `translate(${-3 * m}px,${2 * m}px)` },
+      { transform: 'translate(0,0)' }
+    ], { duration: Math.min(340, 200 + 60 * m), easing: 'ease-out' });
   }
 
-  function shakeAvatar(strong) {
+  function shakeAvatar(strong, dir) {
     const av = $('patient-avatar-wrap');
+    const d = dir || 1;
     anim(av, strong
-      ? [{ transform: 'translateX(0) rotate(0)' }, { transform: 'translateX(14px) rotate(9deg)' }, { transform: 'translateX(-6px) rotate(-4deg)' }, { transform: 'translateX(0) rotate(0)' }]
-      : [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }],
-    { duration: strong ? 360 : 300, easing: 'ease-out' });
+      ? [{ transform: 'translateX(0) rotate(0)' }, { transform: `translateX(${14 * d}px) rotate(${9 * d}deg)` }, { transform: `translateX(${-6 * d}px) rotate(${-4 * d}deg)` }, { transform: 'translateX(0) rotate(0)' }]
+      : [{ transform: 'translateX(0)' }, { transform: `translateX(${-6 * d}px)` }, { transform: `translateX(${5 * d}px)` }, { transform: 'translateX(0)' }],
+    { duration: strong ? 280 : 240, easing: 'ease-out' });
   }
 
   function spawnStars() {
@@ -524,32 +841,200 @@
       const a = anim(s, [
         { transform: 'translate(0,0) scale(0.4)', opacity: 1 },
         { transform: `translate(${Math.cos(ang) * dist}px,${Math.sin(ang) * dist}px) scale(1.1)`, opacity: 0 }
-      ], { duration: 520, easing: 'ease-out' });
+      ], { duration: 480, easing: 'ease-out' });
       if (a) a.onfinish = () => s.remove(); else s.remove();
     }
   }
 
-  function flyFist() {
-    const av = targetRect();
+  function spawnImpactRing(x, y, color) {
+    const r = document.createElement('div');
+    r.className = 'prank-impact-ring';
+    if (color) r.style.borderColor = color;
+    r.style.left = `${x - 12}px`;
+    r.style.top = `${y - 12}px`;
+    document.body.appendChild(r);
+    const a = anim(r, [
+      { transform: 'scale(0.3)', opacity: 1 },
+      { transform: 'scale(3.4)', opacity: 0 }
+    ], { duration: 260, easing: 'ease-out' });
+    if (a) a.onfinish = () => r.remove(); else r.remove();
+  }
+
+  function showComboBadge(x, y, label) {
+    const c = document.createElement('div');
+    c.className = 'prank-combo';
+    c.textContent = label;
+    c.style.left = `${Math.max(40, Math.min(window.innerWidth - 180, x + 16))}px`;
+    c.style.top = `${Math.max(60, y - 34)}px`;
+    document.body.appendChild(c);
+    const a = anim(c, [
+      { transform: 'translateY(8px) scale(0.6) rotate(-6deg)', opacity: 0.9 },
+      { transform: 'translateY(-10px) scale(1.18) rotate(3deg)', opacity: 1, offset: 0.35 },
+      { transform: 'translateY(-44px) scale(0.95) rotate(0deg)', opacity: 0 }
+    ], { duration: 680, easing: 'ease-out' });
+    if (a) a.onfinish = () => c.remove(); else c.remove();
+  }
+
+  // 快拳左右勾拳：依點擊位置決定從左下或右下揮入
+  function flyFist(tx, ty, side) {
     const f = document.createElement('div');
     f.className = 'prank-fist';
     f.textContent = '👊';
     document.body.appendChild(f);
-    const tx = av.left + av.width / 2 - 28;
-    const ty = av.top + av.height / 2 - 28;
+    const startX = tx + side * 140;
+    const startY = Math.min(window.innerHeight + 20, ty + 220);
     const a = anim(f, [
-      { transform: `translate(${tx + 80}px,${window.innerHeight}px) rotate(20deg) scale(1.2)`, opacity: 0.9 },
-      { transform: `translate(${tx}px,${ty}px) rotate(-10deg) scale(1.5)`, opacity: 1, offset: 0.55 },
-      { transform: `translate(${tx - 6}px,${ty - 4}px) rotate(-10deg) scale(1.6)`, opacity: 0 }
-    ], { duration: 420, easing: 'ease-in' });
+      { transform: `translate(${startX - 30}px,${startY}px) rotate(${side * 28}deg) scale(1.1)`, opacity: 0.9 },
+      { transform: `translate(${tx - 30}px,${ty - 30}px) rotate(${-side * 16}deg) scale(1.6)`, opacity: 1, offset: 0.52 },
+      { transform: `translate(${tx - 30 - side * 12}px,${ty - 36}px) rotate(${-side * 18}deg) scale(1.75)`, opacity: 0 }
+    ], { duration: 200, easing: 'ease-out' });
     if (a) a.onfinish = () => f.remove(); else f.remove();
+  }
+
+  // 球棒橫掃大弧線
+  function swingBat(tx, ty, side) {
+    const w = document.createElement('div');
+    w.className = 'prank-weapon-fx';
+    w.style.width = '180px';
+    w.style.height = '180px';
+    w.style.left = `${tx - 90}px`;
+    w.style.top = `${ty - 90}px`;
+    w.innerHTML = WEAPONS[1].svg;
+    document.body.appendChild(w);
+    const a = anim(w, [
+      { transform: `translate(${side * 180}px, 90px) rotate(${side * 85}deg) scale(1.1)`, opacity: 0.9 },
+      { transform: `translate(0px, 0px) rotate(${-side * 40}deg) scale(1.45)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${-side * 170}px, -40px) rotate(${-side * 120}deg) scale(1.2)`, opacity: 0 }
+    ], { duration: 280, easing: 'cubic-bezier(.15,.85,.35,1)' });
+    if (a) a.onfinish = () => w.remove(); else w.remove();
+  }
+
+  // 搥背棒快速連敲＋額頭冒紅包
+  function bonkBackscratcher(tx, ty) {
+    const w = document.createElement('div');
+    w.className = 'prank-weapon-fx';
+    w.style.width = '110px';
+    w.style.height = '110px';
+    w.style.left = `${tx - 40}px`;
+    w.style.top = `${ty - 75}px`;
+    w.innerHTML = WEAPONS[2].svg;
+    document.body.appendChild(w);
+    const a = anim(w, [
+      { transform: 'rotate(38deg) translate(25px,-30px)', opacity: 1 },
+      { transform: 'rotate(-28deg) translate(0,12px) scale(1.12)', opacity: 1, offset: 0.5 },
+      { transform: 'rotate(18deg) translate(16px,-18px)', opacity: 0 }
+    ], { duration: 170, easing: 'ease-out' });
+    if (a) a.onfinish = () => w.remove(); else w.remove();
+    // 在大臉頭頂留一顆紅腫包
+    const marks = $('prank-up-marks');
+    if (marks && marks.querySelectorAll('.prank-bump').length < 4) {
+      const b = document.createElement('div');
+      b.className = 'prank-bump';
+      b.style.left = `${rnd(28, 62).toFixed(0)}%`;
+      b.style.top = `${rnd(10, 26).toFixed(0)}%`;
+      marks.appendChild(b);
+      anim(b, [{ transform: 'scaleY(0.2)' }, { transform: 'scaleY(1.25)', offset: 0.5 }, { transform: 'scaleY(1)' }], { duration: 220, easing: 'ease-out' });
+    }
+  }
+
+  // 75% 酒精水霧噴射
+  function sprayAlcoholFx(tx, ty, isCombo) {
+    const ox = tx + 70;
+    const oy = Math.min(window.innerHeight - 20, ty + 160);
+    for (let i = 0; i < (isCombo ? 18 : 12); i++) {
+      const d = document.createElement('div');
+      d.className = 'prank-mist-drop';
+      const sz = rnd(14, isCombo ? 42 : 30);
+      d.style.width = `${sz}px`;
+      d.style.height = `${sz}px`;
+      d.style.left = `${ox}px`;
+      d.style.top = `${oy}px`;
+      document.body.appendChild(d);
+      const ex = tx + rnd(-75, 75) - ox;
+      const ey = ty + rnd(-65, 65) - oy;
+      const a = anim(d, [
+        { transform: 'translate(0,0) scale(0.25)', opacity: 0.9 },
+        { transform: `translate(${ex}px,${ey}px) scale(1.3)`, opacity: 0.65, offset: 0.55 },
+        { transform: `translate(${ex * 1.1}px,${ey + 24}px) scale(1.6)`, opacity: 0 }
+      ], { duration: rnd(340, 560), easing: 'ease-out' });
+      if (a) a.onfinish = () => d.remove(); else d.remove();
+    }
+    if (isCombo) {
+      // 血花被酒精沖糊往下流
+      document.querySelectorAll('.prank-splat, .prank-up-splat').forEach((sp) => {
+        sp.classList.add('prank-splat-run');
+        const curTop = parseFloat(sp.style.top) || 0;
+        sp.style.top = `${curTop + rnd(10, 26)}px`;
+      });
+    }
+  }
+
+  // 釘書機喀嚓＋嘴巴三根釘書針
+  function clampStaplerFx(tx, ty) {
+    const w = document.createElement('div');
+    w.className = 'prank-weapon-fx';
+    w.style.width = '96px';
+    w.style.height = '96px';
+    w.style.left = `${tx - 48}px`;
+    w.style.top = `${ty - 48}px`;
+    w.innerHTML = WEAPONS[4].svg;
+    document.body.appendChild(w);
+    const a = anim(w, [
+      { transform: 'scale(1.35) rotate(-14deg)', opacity: 1 },
+      { transform: 'scale(0.92) rotate(4deg)', opacity: 1, offset: 0.45 },
+      { transform: 'scale(1.05) rotate(0deg)', opacity: 0 }
+    ], { duration: 240, easing: 'ease-out' });
+    if (a) a.onfinish = () => w.remove(); else w.remove();
+
+    const marks = $('prank-up-marks');
+    if (marks && !marks.querySelector('.prank-staple-mark')) {
+      const svg = document.createElement('div');
+      svg.className = 'prank-staple-mark';
+      svg.style.cssText = 'position:absolute;left:34%;top:62%;width:32%;height:14%;pointer-events:none;';
+      svg.innerHTML =
+        '<svg viewBox="0 0 90 36" width="100%" height="100%">' +
+        '<path d="M16 4 L16 32 M45 4 L45 32 M74 4 L74 32" stroke="#d5dde2" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M16 4 L16 32 M45 4 L45 32 M74 4 L74 32" stroke="#2c353a" stroke-width="2" stroke-linecap="round"/>' +
+        '</svg>';
+      marks.appendChild(svg);
+    }
+  }
+
+  // 條碼雷射掃描槍紅光射眼
+  function fireLaserFx(tx, ty) {
+    const ox = tx + 110;
+    const oy = Math.min(window.innerHeight - 10, ty + 230);
+    const len = Math.hypot(tx - ox, ty - oy);
+    const ang = Math.atan2(ty - oy, tx - ox) * (180 / Math.PI);
+    const beam = document.createElement('div');
+    beam.className = 'prank-laser-shot';
+    beam.style.left = `${ox}px`;
+    beam.style.top = `${oy}px`;
+    beam.style.width = `${len}px`;
+    beam.style.transform = `rotate(${ang}deg)`;
+    document.body.appendChild(beam);
+    const a = anim(beam, [
+      { opacity: 1, filter: 'brightness(1.8)' },
+      { opacity: 0.9, offset: 0.6 },
+      { opacity: 0 }
+    ], { duration: 300, easing: 'ease-out' });
+    if (a) a.onfinish = () => beam.remove(); else beam.remove();
+
+    const marks = $('prank-up-marks');
+    if (marks && !marks.querySelector('.prank-blind-mark')) {
+      const m = document.createElement('div');
+      m.className = 'prank-blind-mark';
+      m.style.cssText = 'position:absolute;left:24%;top:36%;width:52%;height:18%;pointer-events:none;display:flex;justify-content:space-around;align-items:center;font-size:34px;text-shadow:0 0 12px #ff3333;';
+      m.innerHTML = '<span>🌀</span><span>🌀</span>';
+      marks.appendChild(m);
+    }
   }
 
   function setAngry() {
     $('patient-avatar-wrap').classList.add('prank-angry');
   }
 
-  // 平塗卡通血花：星芒狀的主體、幾顆小血滴、往下滴的血痕
+  // 平塗卡通血花
   function splatSVG() {
     const spikes = 8 + Math.floor(Math.random() * 5);
     const pts = [];
@@ -581,19 +1066,15 @@
     const w = layer.clientWidth || 800;
     const h = layer.clientHeight || 160;
     const size = rnd(40, 84);
-    // 兩個落點：頭像周圍、窗口玻璃右端的空處；都在 #window-glass 之內（不蓋到下方櫃台的處方箋與對話泡泡），
-    // 也避開上方標語列與中間的對話按鈕，字才不會被蓋住
     const nearAvatar = cur.splats % 2 === 0;
-    // 隨機試幾次，找不會蓋到按鈕、標語、對話泡泡文字的位置；都不行就只濺頭像上的小血花
     const lr = layer.getBoundingClientRect();
     const avoid = splatAvoidRects();
     let x = 0, y = 0, found = false;
     for (let i = 0; i < 32 && !found; i++) {
       const near = i < 8 ? nearAvatar : !nearAvatar;
-      // 前 16 次試頭像旁與玻璃右端；再不行就整片玻璃隨便找空處
       x = i < 16 ? (near ? rnd(-20, 30) : rnd(w - 150, w - size * 0.6)) : rnd(-10, w - size * 0.6);
       y = rnd(h * 0.38, Math.max(h * 0.38 + 4, h - size * 0.75));
-      const pad = size * 0.21; // 旋轉後外框最多變大約 1.41 倍
+      const pad = size * 0.21;
       const box = { l: lr.left + x - pad, t: lr.top + y - pad, r: lr.left + x + size + pad, b: lr.top + y + size + pad };
       found = !avoid.some((a) => box.l < a.right && box.r > a.left && box.t < a.bottom && box.b > a.top);
     }
@@ -609,14 +1090,13 @@
   }
 
   function splatAvoidRects() {
-    const sel = '#patient-queue-badge, #dialogue-bar .dlg-btn, #prank-row button, #window-num-sign, #window-sub-text, #window-status-line, #bubble-patient, #bubble-pharmacist, #window-led-num, #prank-pocket';
+    const sel = '#patient-queue-badge, #dialogue-bar .dlg-btn, #prank-row button, #window-num-sign, #window-sub-text, #window-status-line, #bubble-patient, #bubble-pharmacist, #window-led-num';
     return Array.from(document.querySelectorAll(sel))
       .filter((n) => n.offsetParent !== null && !n.classList.contains('hidden'))
       .map((n) => n.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0);
   }
 
-  // 頭像上也濺幾小片（在頭像疊層裡，被頭像框裁切）
   function addMiniSplat() {
     const fx = $('prank-avatar-fx');
     if (!fx || cur.splats > 4) return;
@@ -651,7 +1131,7 @@
     }
     b.classList.add('show');
     clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(hideBanner, 3600);
+    bannerTimer = setTimeout(hideBanner, 3200);
   }
   function hideBanner() {
     clearTimeout(bannerTimer);
@@ -661,7 +1141,7 @@
 
   // ================================================================ 客訴值與糾紛
   function addComplaint(n) {
-    if (!isCost()) return;
+    if (!isCost() || !n) return;
     R.complaint += n;
     updateChip();
   }
@@ -687,12 +1167,11 @@
     hideBanner();
     updateChip();
     const talk = R.taunts + R.slams;
-    const reason = `${pick(LINES.gameOver)}（這輪你砸了 ${R.throws} 次、揍了 ${R.punches} 次、威脅 ${R.threats} 次、嗆聲 ${talk} 次、嚇跑 ${R.fled} 位、偷卡 ${R.steals} 張，鬧出 ${R.disputes} 起糾紛。）`;
+    const reason = `${pick(LINES.gameOver)}（這輪你砸了 ${R.throws} 次、打／用武器 ${R.punches} 次、威脅 ${R.threats} 次、嗆聲 ${talk} 次、嚇跑 ${R.fled} 位、偷卡 ${R.steals} 張、偷現金 ${R.stealCash} 張，鬧出 ${R.disputes} 起糾紛。）`;
     G().prankGameOver(reason);
     setGameoverStamp('客訴爆表 — 院長約談');
   }
 
-  // 結束畫面的戳章：客訴爆表時換字，重新開始時還原成原本的「重大發藥疏失」
   let stampOriginal = null;
   function setGameoverStamp(text) {
     const st = document.querySelector('#modal-gameover .briefing-stamp');
@@ -701,23 +1180,31 @@
     st.textContent = text === null ? stampOriginal : text;
   }
 
-  // ================================================================ 命中（砸中＋毆打）與濺血
-  // 回傳這次是否第一次濺血
-  function registerHit(kind) {
-    cur.hits++;
-    cur.anger += C.angerPerAction;
+  // ================================================================ 命中與五把武器系統
+  function registerHit(kind, opts) {
+    const o = opts || {};
+    const hitPower = o.hitPower || 1;
+    const angerGain = o.angerGain !== undefined ? o.angerGain : C.angerPerAction;
+    const complaintGain = o.complaintGain !== undefined ? o.complaintGain : (kind === 'punch' ? C.punch : C.throwHit);
+    const dir = o.dir || 1;
+
+    cur.hits += hitPower;
+    cur.anger += angerGain;
     setAngry();
     spawnStars();
-    shakeAvatar(kind === 'punch');
-    upHitFx(kind);
-    addComplaint(kind === 'punch' ? C.punch : C.throwHit);
-    // cost 模式的好處：砸中或揍下去，委屈大對話框就閉嘴（旗標一起清掉，之後不會再冒出來）
+    shakeAvatar(kind === 'punch' || hitPower >= 2, dir);
+    upHitFx(kind, dir, hitPower >= 2);
+    addComplaint(complaintGain);
+
     const s = S();
     if (isCost() && s.session && s.session.aggrieved) s.session.aggrieved = false;
 
     let firstBlood = false;
-    if (C.bloodEnabled && cur.hits >= C.bloodAfterHits) {
-      if (cur.splats < C.bloodMaxSplats) { addSplat(); addUpSplat(); }
+    if (C.bloodEnabled && cur.hits >= C.bloodAfterHits && !o.noBlood) {
+      const splatRuns = hitPower >= 3 ? 2 : 1;
+      for (let k = 0; k < splatRuns; k++) {
+        if (cur.splats < C.bloodMaxSplats) { addSplat(); addUpSplat(); }
+      }
       $('patient-avatar-wrap').classList.add('prank-bleeding');
       if (!cur.blooded) {
         cur.blooded = true;
@@ -734,14 +1221,20 @@
     return pick(kind === 'punch' ? LINES.patient.punch : LINES.patient.throw);
   }
 
-  // 砸中
-  function onThrowHit() {
+  // 砸中（支援道具盤＋櫃台雜物／鈔票／信用卡）
+  function onThrowHit(clutterKind) {
     sync();
     if (!playable()) return;
     R.throws++;
     sfx('playPaper', 0.16);
     const firstBlood = registerHit('throw');
-    patientSay(hitLine('throw', firstBlood));
+    if (clutterKind && LINES.pharm.throwClutter[clutterKind]) {
+      pharmSay(pick(LINES.pharm.throwClutter[clutterKind]));
+    }
+    const pLine = firstBlood
+      ? pick(LINES.patient.blood)
+      : (clutterKind && LINES.patient.throwClutter[clutterKind] ? pick(LINES.patient.throwClutter[clutterKind]) : pick(LINES.patient.throw));
+    patientSay(pLine);
     checkDispute(isCost() && firstBlood);
     if (isCost()) {
       const line = fill(pick(LINES.patient.flee));
@@ -750,26 +1243,119 @@
       if (G().prankScareOff()) {
         R.fled++;
         showLeaving(leavingVisual, leavingBlood);
-        sync(); // 先換人、清掉舊病人的畫面，再跳橫幅，橫幅才不會被順手收掉
+        sync();
         showBanner('💨 領藥人被嚇跑了', line);
       }
     }
     checkOver();
   }
 
-  // 毆打：點頭像
+  // 攻擊病人（徒手＋五把武器分部位互動）
   function onAvatarClick(ev) {
     if (mode() === 'off') return;
     sync();
     if (!playable()) return;
     ev.stopPropagation();
+
+    const rect = targetRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const tx = ev && typeof ev.clientX === 'number' && ev.clientX > 0 ? ev.clientX : cx;
+    const ty = ev && typeof ev.clientY === 'number' && ev.clientY > 0 ? ev.clientY : cy;
+    // 點左臉出左勾拳往右甩（dir = +1），點右臉出右勾拳往左甩（dir = -1）
+    const side = tx < cx ? -1 : 1;
+    const knockDir = -side;
+
+    // 連擊計數
+    const now = Date.now();
+    comboCount = (now - lastComboTime < 1800) ? comboCount + 1 : 1;
+    lastComboTime = now;
+
     R.punches++;
-    flyFist();
-    shakeScreen();
-    sfx('playError');
-    const firstBlood = registerHit('punch');
-    patientSay(hitLine('punch', firstBlood));
-    checkDispute(isCost() && firstBlood);
+    R.weaponHits[selectedWeapon] = (R.weaponHits[selectedWeapon] || 0) + 1;
+
+    if (selectedWeapon === 'bat') {
+      swingBat(tx, ty, side);
+      spawnImpactRing(tx, ty, '#ff564a');
+      shakeScreen(2.1);
+      sfx('playStamp');
+      sfx('playError');
+      pharmSay(pick(LINES.pharm.weapon.bat));
+      const firstBlood = registerHit('punch', { hitPower: C.batHitPower, complaintGain: C.bat, angerGain: 2, dir: knockDir });
+      showComboBadge(tx, ty, '⚾ 全壘打重擊！');
+      patientSay(firstBlood ? pick(LINES.patient.blood) : pick(LINES.patient.bat));
+      checkDispute(isCost() && firstBlood);
+    } else if (selectedWeapon === 'backscratcher') {
+      bonkBackscratcher(tx, ty);
+      spawnImpactRing(tx, ty, '#ffcf56');
+      shakeScreen(0.7);
+      sfx('playStamp');
+      sfx('playClick');
+      const mutedCombo = isMutedNow();
+      pharmSay(pick(LINES.pharm.weapon.backscratcher));
+      const firstBlood = registerHit('punch', { hitPower: 1, complaintGain: C.backscratcher, angerGain: C.backscratcherAnger, dir: knockDir });
+      if (mutedCombo) {
+        R.combos++;
+        showComboBadge(tx, ty, `🪵 靜音打地鼠 x${comboCount}!`);
+      } else if (comboCount >= 3) {
+        showComboBadge(tx, ty, `🪵 叩叩連敲 x${comboCount}!`);
+      }
+      patientSay(firstBlood ? pick(LINES.patient.blood) : pick(LINES.patient.backscratcher));
+      checkDispute(isCost() && firstBlood);
+    } else if (selectedWeapon === 'alcohol') {
+      const bleedCombo = cur.blooded;
+      sprayAlcoholFx(tx, ty, bleedCombo);
+      sfx('playPaper', 0.2);
+      if (bleedCombo) {
+        R.combos++;
+        shakeScreen(1.4);
+        sfx('playError');
+        pharmSay(pick(LINES.pharm.weapon.alcoholCombo));
+        registerHit('punch', { hitPower: 1, complaintGain: C.alcohol + C.alcoholCombo, angerGain: 2, dir: knockDir, noBlood: true });
+        showComboBadge(tx, ty, '🧴 專業消毒 Combo！');
+        showBanner('🧴 專業消毒 Combo！', '在流血傷口上補噴 75% 酒精，雙倍痛覺！');
+        patientSay(pick(LINES.patient.alcoholCombo));
+      } else {
+        pharmSay(pick(LINES.pharm.weapon.alcohol));
+        registerHit('punch', { hitPower: 0, complaintGain: C.alcohol, angerGain: 1, dir: knockDir, noBlood: true });
+        patientSay(pick(LINES.patient.alcohol));
+      }
+      checkDispute(false);
+    } else if (selectedWeapon === 'stapler') {
+      clampStaplerFx(tx, ty);
+      spawnImpactRing(tx, ty, '#c99eff');
+      shakeScreen(0.9);
+      sfx('playStamp');
+      cur.muteUntil = Date.now() + C.stapleMuteMs;
+      pharmSay(pick(LINES.pharm.weapon.stapler));
+      const firstBlood = registerHit('punch', { hitPower: 1, complaintGain: C.stapler, angerGain: 2, dir: knockDir });
+      showComboBadge(tx, ty, '📎 物理靜音 5s！');
+      patientSay(pick(LINES.patient.stapler), { raw: true });
+      syncStatusTags();
+      checkDispute(isCost() && firstBlood);
+    } else if (selectedWeapon === 'scanner') {
+      fireLaserFx(tx, ty);
+      spawnImpactRing(tx, ty, '#ff2b2b');
+      sfx('playBeep');
+      cur.blindUntil = Date.now() + C.laserBlindMs;
+      pharmSay(pick(LINES.pharm.weapon.scanner));
+      registerHit('punch', { hitPower: 0, complaintGain: C.scanner, angerGain: 1, dir: knockDir, noBlood: true });
+      showBanner('⚠ 刷取失敗：此人查無腦部資料', '病人雙眼暫時失明 4 秒，快回櫃台偷錢偷卡（0% 抓包）！');
+      patientSay(pick(LINES.patient.scanner));
+      syncStatusTags();
+      checkDispute(false);
+    } else {
+      // 徒手快拳左右勾拳
+      flyFist(tx, ty, side);
+      spawnImpactRing(tx, ty, '#ffe27a');
+      shakeScreen(1.0);
+      sfx('playError');
+      const firstBlood = registerHit('punch', { dir: knockDir });
+      if (comboCount >= 2) showComboBadge(tx, ty, `👊 COMBO x${comboCount}!`);
+      patientSay(hitLine('punch', firstBlood));
+      checkDispute(isCost() && firstBlood);
+    }
+
     checkOver();
   }
 
@@ -796,7 +1382,7 @@
       }
     } else if (act === 'slam') {
       R.slams++;
-      shakeScreen();
+      shakeScreen(1.15);
       sfx('playStamp');
       addComplaint(C.taunt);
       patientSay(pick(LINES.patient.slam));
@@ -811,68 +1397,224 @@
     checkOver();
   }
 
+  // ================================================================ 櫃台雜物甩投＋白袍口袋偷現金與信用卡
+  function docKindOf(dom) {
+    if (!dom) return null;
+    const t = dom.dataset.docType || '';
+    if (dom.classList.contains('doc-credit-card')) return 'credit_card';
+    if (dom.classList.contains('doc-banknote')) return 'banknote';
+    if (t === 'clutter_blood_slip') return 'blood_slip';
+    if (t === 'clutter_med_receipt') return 'med_receipt';
+    if (t === 'clutter_reg_ticket') return 'reg_ticket';
+    return null;
+  }
+  function isStealableKind(k) { return k === 'credit_card' || k === 'banknote'; }
+  function banknoteDenom(dom) {
+    const n = dom.querySelector('.bn-denom');
+    const v = n ? parseInt(n.textContent, 10) : 100;
+    return (v === 500 || v === 1000) ? v : 100;
+  }
 
-  // ================================================================ 偷信用卡
-  // 不改 enableDocDragging：用捕獲階段的 pointerup 搶在 game.js 之前看一眼正在拖的文件；
-  // 偷走時只把 DOM 拿掉，不碰 session／cardState，所以「這是信用卡，請出示健保卡」照常運作。
   function pocketNear(x, y) {
     const p = $('prank-pocket');
     if (!p) return false;
     const r = p.getBoundingClientRect();
-    const pad = 10;
-    return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+    const pad = 16;
+    if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return true;
+    // 放寬下方整個寬感應帶，直接往畫面最底下拉就能進口袋
+    return y >= window.innerHeight - 102 && x >= window.innerWidth * 0.16 && x <= window.innerWidth * 0.84;
   }
-  function draggingCard() {
+  function pushTrail(trail, x, y) {
+    const now = performance.now();
+    trail.push({ x, y, t: now });
+    while (trail.length > 1 && now - trail[0].t > 95) trail.shift();
+  }
+  function trailVelocity(trail) {
+    if (trail.length < 2) return { vx: 0, vy: 0 };
+    const a = trail[0];
+    const b = trail[trail.length - 1];
+    const dt = Math.max(12, b.t - a.t);
+    return { vx: (b.x - a.x) / dt, vy: (b.y - a.y) / dt };
+  }
+
+  function clearDocGhost() {
+    if (docGhost) { docGhost.remove(); docGhost = null; }
+    if (activeDraggedDom) { activeDraggedDom.classList.remove('prank-lifted'); activeDraggedDom = null; }
+    const p = $('prank-pocket');
+    if (p) p.classList.remove('prank-pocket-open', 'prank-pocket-hot');
+    const fz = $('prank-fling-zone');
+    if (fz) fz.classList.remove('show', 'hot');
+  }
+
+  function updateDocGhost(dom, x, y, vx, vy) {
+    const surf = $('counter-surface');
+    const sr = surf ? surf.getBoundingClientRect() : null;
+    const outsideCounter = !sr || y < sr.top + 14 || y > sr.bottom - 14 || Math.abs(vy) > 0.55;
+    if (outsideCounter) {
+      if (!docGhost) {
+        docGhost = dom.cloneNode(true);
+        docGhost.className = dom.className + ' prank-doc-ghost';
+        docGhost.style.position = 'fixed';
+        docGhost.style.margin = '0';
+        docGhost.style.width = `${dom.offsetWidth || 120}px`;
+        docGhost.style.height = `${dom.offsetHeight || 76}px`;
+        document.body.appendChild(docGhost);
+        activeDraggedDom = dom;
+        dom.classList.add('prank-lifted');
+      }
+      const gw = parseFloat(docGhost.style.width) || 120;
+      const gh = parseFloat(docGhost.style.height) || 76;
+      const tilt = Math.max(-24, Math.min(24, vx * 22));
+      docGhost.style.left = `${x - gw / 2}px`;
+      docGhost.style.top = `${y - gh / 2}px`;
+      docGhost.style.transform = `rotate(${tilt.toFixed(1)}deg) scale(1.06)`;
+    } else if (docGhost) {
+      docGhost.remove();
+      docGhost = null;
+      if (activeDraggedDom) { activeDraggedDom.classList.remove('prank-lifted'); activeDraggedDom = null; }
+    }
+  }
+
+  function onDocMove(ev) {
+    if (mode() === 'off') return;
     const s = S();
     const d = s && s.draggingDoc;
-    return d && d.dom && d.dom.classList.contains('doc-credit-card') && d.movedDist >= 4 ? d : null;
-  }
-  function onDocMove(ev) {
+    const kind = d && d.dom && d.movedDist >= 4 ? docKindOf(d.dom) : null;
     const p = $('prank-pocket');
-    if (!p) return;
-    p.classList.toggle('prank-pocket-hot', !!(draggingCard() && pocketNear(ev.clientX, ev.clientY)));
+    const fz = $('prank-fling-zone');
+    const lbl = $('prank-pocket-label');
+    if (!kind) {
+      if (docGhost || (p && p.classList.contains('prank-pocket-open'))) clearDocGhost();
+      docTrail = [];
+      return;
+    }
+    pushTrail(docTrail, ev.clientX, ev.clientY);
+    const vel = trailVelocity(docTrail);
+    updateDocGhost(d.dom, ev.clientX, ev.clientY, vel.vx, vel.vy);
+
+    const stealable = isStealableKind(kind);
+    if (p) {
+      p.classList.toggle('prank-pocket-open', stealable);
+      const hot = stealable && pocketNear(ev.clientX, ev.clientY);
+      p.classList.toggle('prank-pocket-hot', hot);
+      if (lbl) {
+        if (stealable && isBlindedNow()) lbl.textContent = '😵 病人失明中！放進白袍口袋 0% 抓包！';
+        else if (stealable) lbl.textContent = kind === 'banknote' ? '🧥 放進白袍口袋（偷現金）' : '🧥 放進白袍口袋（偷信用卡）';
+        else lbl.textContent = '白袍口袋（拖現金／信用卡下來偷）';
+      }
+    }
+    if (fz) {
+      const surf = $('counter-surface');
+      const sr = surf ? surf.getBoundingClientRect() : null;
+      fz.classList.add('show');
+      fz.classList.toggle('hot', !!(sr && (ev.clientY < sr.top + 30 || vel.vy < -0.5)));
+    }
   }
-  function catchChance() {
-    return Math.min(C.stealCatchMax, C.stealCatchBase + cur.anger * C.stealCatchPerAnger);
+
+  function catchChanceFor(kind, denom) {
+    if (isBlindedNow()) return 0; // 雷射致盲期間 0% 抓包！
+    let base = C.stealCatchBase;
+    if (kind === 'banknote') {
+      if (denom >= 1000) base = C.stealCash1000Base;
+      else if (denom >= 500) base = C.stealCash500Base;
+      else base = C.stealCash100Base;
+    }
+    return Math.min(C.stealCatchMax, base + cur.anger * C.stealCatchPerAnger);
   }
-  function stealAmount() {
+  function stealCardAmount() {
     const raw = rnd(C.stealAmountMin, C.stealAmountMax);
     const v = Math.round(raw / 100) * 100;
     return Math.max(C.stealAmountMin, Math.min(C.stealAmountMax, v));
   }
-  function floatText(text) {
+  function floatText(text, x, y) {
     const p = $('prank-pocket');
-    if (!p) return;
-    const r = p.getBoundingClientRect();
+    const r = p ? p.getBoundingClientRect() : { left: window.innerWidth / 2, width: 0, top: window.innerHeight - 80 };
     const t = document.createElement('div');
     t.className = 'prank-float';
     t.textContent = text;
-    t.style.left = `${r.left + r.width / 2}px`;
-    t.style.top = `${r.top}px`;
+    t.style.left = `${x !== undefined ? x : r.left + r.width / 2}px`;
+    t.style.top = `${y !== undefined ? y : r.top - 8}px`;
     document.body.appendChild(t);
     const a = anim(t, [
-      { transform: 'translate(-50%,0)', opacity: 1 },
-      { transform: 'translate(-50%,-34px)', opacity: 0 }
-    ], { duration: 1100, easing: 'ease-out' });
-    if (a) a.onfinish = () => t.remove(); else setTimeout(() => t.remove(), 1100);
+      { transform: 'translate(-50%,0) scale(0.8)', opacity: 1 },
+      { transform: 'translate(-50%,-48px) scale(1.15)', opacity: 0 }
+    ], { duration: 1150, easing: 'ease-out' });
+    if (a) a.onfinish = () => t.remove(); else setTimeout(() => t.remove(), 1150);
   }
   function bouncePocket() {
     anim($('prank-pocket'), [
-      { transform: 'scale(1)' }, { transform: 'scale(1.35) rotate(-8deg)' }, { transform: 'scale(0.95) rotate(4deg)' }, { transform: 'scale(1)' }
-    ], { duration: 380, easing: 'ease-out' });
+      { transform: 'translateX(-50%) scale(1)' },
+      { transform: 'translateX(-50%) scale(1.08, 1.2)' },
+      { transform: 'translateX(-50%) scale(1)' }
+    ], { duration: 320, easing: 'ease-out' });
   }
 
-  function onDocUp(ev) {
-    const p = $('prank-pocket');
-    if (p) p.classList.remove('prank-pocket-hot');
-    if (ev.button !== 0 || mode() === 'off') return;
-    const d = draggingCard();
-    if (!d || !pocketNear(ev.clientX, ev.clientY)) return;
-    sync();
-    if (!playable()) return;
+  // 飛出櫃台砸臉／貼臉滑落／撞玻璃彈飛的物理動畫
+  function launchFlyingVisual(visualEl, fromX, fromY, opts) {
+    const o = opts || {};
+    const w = o.width || 110;
+    const h = o.height || 72;
+    visualEl.className = (visualEl.className || '') + ' prank-flying';
+    visualEl.style.position = 'fixed';
+    visualEl.style.left = `${fromX - w / 2}px`;
+    visualEl.style.top = `${fromY - h / 2}px`;
+    visualEl.style.width = `${w}px`;
+    visualEl.style.height = `${h}px`;
+    visualEl.style.margin = '0';
+    document.body.appendChild(visualEl);
+
+    if (o.mode === 'sideways') {
+      const dx = (o.vx >= 0 ? 1 : -1) * (window.innerWidth * 0.65);
+      const a = anim(visualEl, [
+        { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+        { transform: `translate(${dx}px,${o.vy * 180}px) rotate(${dx > 0 ? 340 : -340}deg) scale(0.75)`, opacity: 0 }
+      ], { duration: 340, easing: 'ease-out' });
+      if (a) a.onfinish = () => visualEl.remove(); else visualEl.remove();
+      return;
+    }
+
+    if (o.mode === 'glassMiss') {
+      const tx = Math.max(80, Math.min(window.innerWidth - 80, fromX + (o.vx || 0) * 180));
+      const ty = rnd(85, 175);
+      const a = anim(visualEl, [
+        { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+        { transform: `translate(${tx - fromX}px,${ty - fromY}px) rotate(180deg) scale(0.85)`, opacity: 0.98, offset: 0.35 },
+        { transform: `translate(${tx - fromX}px,${ty - fromY + 110}px) rotate(195deg) scale(0.82)`, opacity: 0 }
+      ], { duration: 760, easing: 'ease-out' });
+      if (a) a.onfinish = () => visualEl.remove(); else visualEl.remove();
+      return;
+    }
+
+    // 命中病人臉：紙類糊臉往下滑，硬物撞臉反彈飛出
+    const tr = targetRect();
+    const tx = tr.left + tr.width * rnd(0.38, 0.62);
+    const ty = tr.top + tr.height * rnd(0.36, 0.58);
+    const spin = (Math.random() < 0.5 ? 1 : -1) * rnd(210, 420);
+    if (o.soft) {
+      const a = anim(visualEl, [
+        { transform: 'translate(0,0) rotate(0deg) scale(1.05)', opacity: 1 },
+        { transform: `translate(${tx - fromX}px,${ty - fromY}px) rotate(${spin}deg) scale(0.95)`, opacity: 1, offset: 0.34 },
+        { transform: `translate(${tx - fromX}px,${ty - fromY + 18}px) rotate(${spin + 8}deg) scale(0.92)`, opacity: 0.96, offset: 0.55 },
+        { transform: `translate(${tx - fromX}px,${ty - fromY + 165}px) rotate(${spin + 22}deg) scale(0.86)`, opacity: 0 }
+      ], { duration: 840, easing: 'ease-out' });
+      if (a) a.onfinish = () => visualEl.remove(); else visualEl.remove();
+    } else {
+      const bounceX = (Math.random() < 0.5 ? -1 : 1) * rnd(180, 320);
+      const a = anim(visualEl, [
+        { transform: 'translate(0,0) rotate(0deg) scale(1.05)', opacity: 1 },
+        { transform: `translate(${tx - fromX}px,${ty - fromY}px) rotate(${spin}deg) scale(0.92)`, opacity: 1, offset: 0.38 },
+        { transform: `translate(${tx - fromX + bounceX}px,${ty - fromY + 210}px) rotate(${spin * 1.8}deg) scale(0.65)`, opacity: 0 }
+      ], { duration: 640, easing: 'ease-out' });
+      if (a) a.onfinish = () => visualEl.remove(); else visualEl.remove();
+    }
+  }
+
+  function handleSteal(d, kind, ev) {
     const dom = d.dom;
-    if (Math.random() < catchChance()) {
-      // 被抓：卡回到原位（文件仍由 game.js 照常收尾），病人抓包
+    const isCash = kind === 'banknote';
+    const denom = isCash ? banknoteDenom(dom) : 0;
+    const wasBlind = isBlindedNow();
+    if (Math.random() < catchChanceFor(kind, denom)) {
       dom.style.left = `${d.startLeft}px`;
       dom.style.top = `${d.startTop}px`;
       R.caught++;
@@ -880,79 +1622,177 @@
       setAngry();
       sfx('playError');
       shakeAvatar(false);
-      patientSay(pick(LINES.caught));
+      patientSay(pick(isCash ? LINES.caughtCash : LINES.caught));
       if (cur.disputed) {
         const ev2 = pick(LINES.dispute);
-        showBanner(ev2.title, fill(pick(ev2.lines))); // 這位已糾紛過：只跳橫幅，不重複計次
+        showBanner(ev2.title, fill(pick(ev2.lines)));
       } else {
         triggerDispute();
       }
       addComplaint(C.stealCaught);
       checkOver();
     } else {
-      // 得手：只把卡從櫃台拿掉，不動 cardState
-      d.dom.classList.remove('dragging');
+      dom.classList.remove('dragging');
       s_clearDrag();
       dom.remove();
-      const amt = stealAmount();
-      R.steals++;
+      const amt = isCash ? denom : stealCardAmount();
+      if (isCash) R.stealCash++; else R.steals++;
       R.stash += amt;
       updateStash();
       bouncePocket();
-      floatText(`+NT$ ${amt.toLocaleString('en-US')}`);
-      sfx('playPaper', 0.12);
-      pharmSay(pick(LINES.steal));
+      floatText(`+NT$ ${amt.toLocaleString('en-US')}`, ev.clientX, window.innerHeight - 94);
+      sfx('playSuccess');
+      if (wasBlind) {
+        R.combos++;
+        showBanner('😎 趁瞎行竊 Combo！', `病人揉眼睛完全沒看到，順手幹走 NT$ ${amt.toLocaleString('en-US')}！`);
+        pharmSay(pick(LINES.stealBlind));
+      } else {
+        pharmSay(pick(isCash ? LINES.stealCash : LINES.steal));
+      }
+    }
+  }
+
+  function onDocUp(ev) {
+    const trail = docTrail.slice();
+    docTrail = [];
+    clearDocGhost();
+    if (ev.button !== 0 || mode() === 'off') return;
+    const s = S();
+    const d = s && s.draggingDoc;
+    if (!d || !d.dom || d.movedDist < 4) return;
+    const kind = docKindOf(d.dom);
+    if (!kind) return;
+
+    const vel = trailVelocity(trail);
+    const dx = ev.clientX - d.startMouseX;
+    const dy = ev.clientY - d.startMouseY;
+
+    // 1. 往下拉進白袍口袋（現金＋信用卡）
+    if (isStealableKind(kind) && (pocketNear(ev.clientX, ev.clientY) || (vel.vy > 0.55 && dy > 55))) {
+      sync();
+      if (!playable()) return;
+      handleSteal(d, kind, ev);
+      return;
+    }
+
+    // 2. 往上拉出櫃台或快速往上一甩 → 丟到病人臉上（自動抬頭看大臉！）
+    const surf = $('counter-surface');
+    const sr = surf ? surf.getBoundingClientRect() : null;
+    const pulledAboveCounter = !!(sr && ev.clientY < sr.top + 8);
+    const fastUpFlick = vel.vy < -0.48 && dy < -35;
+    if (pulledAboveCounter || fastUpFlick) {
+      sync();
+      if (!playable()) return;
+      const dom = d.dom;
+      const clone = dom.cloneNode(true);
+      const w = dom.offsetWidth || 120;
+      const h = dom.offsetHeight || 76;
+      const isPatientCredit = dom.dataset.docType === 'credit_card';
+      dom.classList.remove('dragging');
+      s_clearDrag();
+      if (isPatientCredit) {
+        // 拿錯當健保卡的信用卡保留回原位，不影響「這是信用卡」按鈕判定
+        dom.style.left = `${d.startLeft}px`;
+        dom.style.top = `${d.startTop}px`;
+      } else {
+        // 雜物與鈔票直接甩出清空櫃台
+        dom.remove();
+      }
+      sfx('playShakeDrop');
+      const farRightMiss = vel.vx > 0.85 && ev.clientX > window.innerWidth * 0.78;
+      if (farRightMiss) {
+        launchFlyingVisual(clone, ev.clientX, ev.clientY, { width: w, height: h, vx: vel.vx, mode: 'glassMiss' });
+        sfx('playStamp');
+        patientSay(pick(LINES.patient.glassMiss));
+        return;
+      }
+      // 跨視角聯動：自動抬頭進大臉特寫，東西從下方飛起直接砸爆大臉
+      if (!upOpen && C.autoLookUpOnFling) enterUp();
+      const startY = upOpen ? Math.min(window.innerHeight - 30, Math.max(window.innerHeight * 0.78, ev.clientY)) : ev.clientY;
+      const soft = kind !== 'credit_card';
+      launchFlyingVisual(clone, ev.clientX, startY, { width: w, height: h, soft });
+      setTimeout(() => onThrowHit(kind), 180);
+      return;
+    }
+
+    // 3. 純雜物（抽血單、收據、抽號單）往左右用力一甩 → 帥氣掃出櫃台清桌
+    if (!isStealableKind(kind) && Math.abs(vel.vx) > 0.82 && Math.abs(dx) > 90 && Math.abs(vel.vy) < 0.45) {
+      const dom = d.dom;
+      const clone = dom.cloneNode(true);
+      const w = dom.offsetWidth || 120;
+      const h = dom.offsetHeight || 76;
+      dom.classList.remove('dragging');
+      s_clearDrag();
+      dom.remove();
+      sfx('playShakeDrop');
+      launchFlyingVisual(clone, ev.clientX, ev.clientY, { width: w, height: h, vx: vel.vx, vy: vel.vy, mode: 'sideways' });
     }
   }
   function s_clearDrag() { S().draggingDoc = null; }
 
-  // ================================================================ 拖道具
+  // ================================================================ 道具盤甩投（拖曳甩出＋大臉單點連射）
   function removeGhost() {
     if (ghost) { ghost.remove(); ghost = null; }
+    ghostItem = null;
+    ghostTrail = [];
     document.body.classList.remove('prank-dragging');
     window.removeEventListener('pointermove', onGhostMove, true);
     window.removeEventListener('pointerup', onGhostUp, true);
     window.removeEventListener('pointercancel', onGhostCancel, true);
   }
-  // 拖道具時用捕獲階段先接走事件（不讓 game.js 的滑鼠位置更新），避免拖到畫面左緣時視角被轉走
   function onGhostMove(ev) {
     if (!ghost) return;
     ev.stopPropagation();
-    ghost.style.left = `${ev.clientX - 20}px`;
-    ghost.style.top = `${ev.clientY - 20}px`;
+    pushTrail(ghostTrail, ev.clientX, ev.clientY);
+    const vel = trailVelocity(ghostTrail);
+    const tilt = Math.max(-28, Math.min(28, vel.vx * 24));
+    ghost.style.left = `${ev.clientX - 24}px`;
+    ghost.style.top = `${ev.clientY - 24}px`;
+    ghost.style.transform = `rotate(${tilt.toFixed(1)}deg) scale(1.12)`;
   }
   function onGhostCancel() { removeGhost(); }
   function onGhostUp(ev) {
     if (!ghost) return;
     ev.stopPropagation();
     const g = ghost;
+    const item = ghostItem;
+    const trail = ghostTrail.slice();
+    const moved = Math.hypot(ev.clientX - ghostStartX, ev.clientY - ghostStartY);
     ghost = null;
+    ghostItem = null;
+    ghostTrail = [];
     window.removeEventListener('pointermove', onGhostMove, true);
     window.removeEventListener('pointerup', onGhostUp, true);
     window.removeEventListener('pointercancel', onGhostCancel, true);
     document.body.classList.remove('prank-dragging');
+
     const av = $('patient-avatar-wrap');
     const r = av ? targetRect() : null;
     sync();
-    const pad = 8;
-    const hit = !!(r && playable() &&
+    const vel = trailVelocity(trail);
+    const pad = upOpen ? 40 : 18;
+    const inTarget = !!(r && playable() &&
       ev.clientX >= r.left - pad && ev.clientX <= r.right + pad &&
       ev.clientY >= r.top - pad && ev.clientY <= r.bottom + pad);
-    if (hit) {
-      // 飛向頭像再消失
-      const a = anim(g, [
-        { transform: 'scale(1) rotate(0)', opacity: 1 },
-        { transform: `translate(${r.left + r.width / 2 - ev.clientX}px,${r.top + r.height / 2 - ev.clientY}px) scale(0.5) rotate(200deg)`, opacity: 0 }
-      ], { duration: 220, easing: 'ease-in' });
-      if (a) a.onfinish = () => g.remove(); else g.remove();
-      onThrowHit();
+    const quickClickInUp = upOpen && playable() && moved < 10;
+    const fastUpFlick = playable() && vel.vy < -0.45 && (ev.clientY - ghostStartY) < -30;
+
+    if (inTarget || quickClickInUp || fastUpFlick) {
+      g.remove();
+      sfx('playShakeDrop');
+      if (fastUpFlick && !upOpen && !inTarget && C.autoLookUpOnFling) enterUp();
+      const fly = document.createElement('div');
+      fly.innerHTML = item ? item.svg : g.innerHTML;
+      launchFlyingVisual(fly, ev.clientX, quickClickInUp ? window.innerHeight - 60 : ev.clientY, {
+        width: 52, height: 52, soft: !!(item && item.soft)
+      });
+      onThrowHit(null);
     } else {
-      // 掉回道具盤
       const home = g.dataset.homeX ? { x: Number(g.dataset.homeX), y: Number(g.dataset.homeY) } : null;
       const a = home ? anim(g, [
         { transform: 'translate(0,0)', opacity: 1 },
-        { transform: `translate(${home.x - (ev.clientX - 20)}px,${home.y - (ev.clientY - 20)}px)`, opacity: 0.2 }
-      ], { duration: 240, easing: 'ease-out' }) : null;
+        { transform: `translate(${home.x - (ev.clientX - 24)}px,${home.y - (ev.clientY - 24)}px)`, opacity: 0.2 }
+      ], { duration: 220, easing: 'ease-out' }) : null;
       if (a) a.onfinish = () => g.remove(); else g.remove();
     }
   }
@@ -964,13 +1804,18 @@
     if (!s || !s.started || s.paused || s.finished) return;
     if (s.heldBags.length > 0 || s.draggingDoc || ghost) return;
     const r = node.getBoundingClientRect();
+    ghostItem = item;
+    ghostStartX = ev.clientX;
+    ghostStartY = ev.clientY;
+    ghostTrail = [];
+    pushTrail(ghostTrail, ev.clientX, ev.clientY);
     ghost = document.createElement('div');
     ghost.className = 'prank-ghost';
     ghost.innerHTML = item.svg;
-    ghost.dataset.homeX = String(r.left + r.width / 2 - 20);
-    ghost.dataset.homeY = String(r.top + r.height / 2 - 20);
-    ghost.style.left = `${ev.clientX - 20}px`;
-    ghost.style.top = `${ev.clientY - 20}px`;
+    ghost.dataset.homeX = String(r.left + r.width / 2 - 24);
+    ghost.dataset.homeY = String(r.top + r.height / 2 - 24);
+    ghost.style.left = `${ev.clientX - 24}px`;
+    ghost.style.top = `${ev.clientY - 24}px`;
     document.body.appendChild(ghost);
     document.body.classList.add('prank-dragging');
     sfx('playPaper', 0.06);
@@ -979,10 +1824,7 @@
     window.addEventListener('pointercancel', onGhostCancel, true);
   }
 
-  // ================================================================ 往上看病人的臉（第 11 步）
-  // 一層蓋在 #viewport 上（HUD 之下）的大臉畫面。W／↑ 或「▲ 病人」進入，S／↓ 或「▼ 回櫃台」離開；
-  // 往上時 state.prankUpView 為真，game.js 的左右自動轉視角與 A／D、←／→ 暫停。
-  // 臉優先用 PRANK_FACES 的圖片，沒有就用 SVG（buildPatientSVG 放大後疊上表情）。
+  // ================================================================ 往上看病人的臉（#prank-up）
   let upOpen = false;
   let hitUntil = 0;
   let faceSig = '';
@@ -991,7 +1833,6 @@
 
   function modalOpen() { return !!document.querySelector('.modal-backdrop:not(.hidden)'); }
 
-  // 病人（visual：性別、年長、眼鏡、口罩）對應哪一筆臉；符合的條件最多者優先，沒有就回傳 null（用 SVG）
   function pickFace(v) {
     if (!v) return null;
     let best = null;
@@ -1008,7 +1849,6 @@
     return best;
   }
 
-  // 目前該顯示哪種表情；窗口沒人回傳 null
   function currentExpr() {
     const s = S();
     if (!s || !s.currentVisit) return null;
@@ -1047,7 +1887,6 @@
     return make(v).replace(/ width="64" height="64"/, '').replace('viewBox="0 0 76 76"', 'viewBox="10 6 56 56" class="prank-up-base" preserveAspectRatio="xMidYMid meet"');
   }
 
-  // 組一張臉：有圖用圖，沒圖（或圖載入失敗）退回 SVG
   function buildFaceEl(v, expr, blooded) {
     const wrap = document.createElement('div');
     wrap.className = 'prank-up-facestack';
@@ -1108,11 +1947,13 @@
     up.setAttribute('aria-label', '病人特寫');
     up.innerHTML =
       '<div class="prank-up-stage">' +
+      '<div id="prank-status-tags" class="prank-status-tags"></div>' +
       '<div class="prank-up-side prank-up-side-l"><div id="prank-up-bubble-pharm" class="prank-up-bubble prank-up-bubble-pharm hidden"><div class="cb-speaker"></div><div class="cb-text"></div></div></div>' +
       '<div id="prank-up-facewrap" class="prank-up-facewrap">' +
       '<div id="prank-up-face" class="prank-up-face"></div>' +
+      '<div id="prank-up-marks" class="prank-up-marks"></div>' +
       '<div id="prank-up-stars" class="prank-up-stars"></div>' +
-      '<button id="prank-up-hit" type="button" class="prank-up-hit" aria-label="揍一拳"></button>' +
+      '<button id="prank-up-hit" type="button" class="prank-up-hit" aria-label="攻擊病人"></button>' +
       '</div>' +
       '<div class="prank-up-side prank-up-side-r"><div id="prank-up-bubble-patient" class="prank-up-bubble prank-up-bubble-patient hidden"><div class="cb-speaker"></div><div class="cb-text"></div></div></div>' +
       '<div id="prank-up-empty" class="prank-up-empty">窗口目前沒有人</div>' +
@@ -1125,20 +1966,30 @@
     hit.addEventListener('mousedown', (ev) => ev.preventDefault());
     hit.addEventListener('click', onAvatarClick);
 
+    // 委屈大對話框直接點也能用釘書機釘爆它閉嘴
+    const pBub = $('prank-up-bubble-patient');
+    pBub.addEventListener('click', (ev) => {
+      if (!pBub.classList.contains('giant') || !playable()) return;
+      if (selectedWeapon === 'stapler') onAvatarClick(ev);
+    });
+
     const bar = $('prank-up-bar');
+    bar.appendChild(buildWeaponBar('prank-up'));
+
     const items = document.createElement('div');
     items.className = 'prank-up-items';
     ITEMS.forEach((it) => {
       const b = document.createElement('div');
       b.className = 'prank-item prank-up-item';
       b.dataset.item = it.id;
-      b.title = it.name;
+      b.title = `${it.name}（點一下直接砸或往上甩）`;
       b.innerHTML = it.svg;
       b.addEventListener('pointerdown', (ev) => startThrow(it, b, ev));
       items.appendChild(b);
     });
     bar.appendChild(items);
-    [['threat', '再鬧我就叫保全喔'], ['taunt', '你很閒喔？後面還有人在排'], ['slam', '拍桌']].forEach(([act, label]) => {
+
+    [['threat', '再鬧叫保全'], ['taunt', '開嘴砲'], ['slam', '拍桌']].forEach(([act, label]) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'prank-btn prank-up-btn';
@@ -1149,6 +2000,7 @@
       b.addEventListener('click', () => doVerbal(act));
       bar.appendChild(b);
     });
+
     const back = document.createElement('button');
     back.id = 'prank-up-back';
     back.type = 'button';
@@ -1158,7 +2010,7 @@
     back.addEventListener('click', () => exitUp());
     bar.appendChild(back);
 
-    // 導覽列多一顆「▲ 病人」
+    // 導覽列「▲ 病人」
     const pill = document.createElement('button');
     pill.id = 'nav-up';
     pill.type = 'button';
@@ -1167,7 +2019,8 @@
     pill.textContent = '▲ 病人';
     pill.addEventListener('click', () => { if (upOpen) exitUp(); else enterUp(); });
     document.querySelector('.hud-nav').appendChild(pill);
-    // 往上時按左右導覽，等於先回櫃台再轉過去
+
+    // 修正 A1：在往上視角點左右導覽時保留 game.js 剛設定的 cameraTarget
     ['nav-left', 'nav-center', 'nav-right'].forEach((id) => {
       const n = $(id);
       if (n) n.addEventListener('click', onNavOther);
@@ -1185,25 +2038,22 @@
       const k = ev.key;
       if (k === 'w' || k === 'W' || k === 'ArrowUp') { if (enterUp()) ev.preventDefault(); }
       else if (k === 's' || k === 'S' || k === 'ArrowDown') { if (exitUp()) ev.preventDefault(); }
+      else if (!upOpen && C.snapNav && (k === 'a' || k === 'A' || k === 'ArrowLeft')) {
+        if (snapStep(-1)) ev.preventDefault();
+      } else if (!upOpen && C.snapNav && (k === 'd' || k === 'D' || k === 'ArrowRight')) {
+        if (snapStep(1)) ev.preventDefault();
+      } else if (k >= '1' && k <= '6') {
+        const w = WEAPONS[Number(k) - 1];
+        if (w) { selectWeapon(w.id); sfx('playClick'); }
+      }
     };
     window.addEventListener('keydown', upKeyHandler);
-    // #viewport 是 overflow:hidden，但瀏覽器把元素捲進可視範圍時仍會改它的 scrollLeft，
-    // 整個世界會錯位；惡搞模式下一被捲動就歸零（正常版不加，維持原狀）
-    const vp = $('viewport');
-    if (vp) vp.addEventListener('scroll', resetViewportScroll);
   }
-  function resetViewportScroll() {
-    const vp = $('viewport');
-    if (vp && (vp.scrollLeft || vp.scrollTop)) { vp.scrollLeft = 0; vp.scrollTop = 0; }
-  }
-  // 往上時按左右導覽：game.js 已經把 cameraTarget 設成要去的位置，這裡只收起往上畫面、不要蓋回置中
-  function onNavOther() { if (upOpen) exitUp(true); }
+  function onNavOther() { if (upOpen) exitUp({ keepTarget: true }); }
 
   function removeUpView() {
     window.removeEventListener('keydown', upKeyHandler);
     upKeyHandler = null;
-    const vp = $('viewport');
-    if (vp) vp.removeEventListener('scroll', resetViewportScroll);
     if (bubbleObserver) { bubbleObserver.disconnect(); bubbleObserver = null; }
     ['nav-left', 'nav-center', 'nav-right'].forEach((id) => {
       const n = $(id);
@@ -1217,7 +2067,6 @@
     if (s) s.prankUpView = false;
   }
 
-  // 回傳是否真的切換了
   function enterUp() {
     const s = S();
     const layer = $('prank-up');
@@ -1226,31 +2075,35 @@
     if (s.heldBags.length > 0 || s.draggingDoc || ghost) return false;
     upOpen = true;
     s.prankUpView = true;
-    s.cameraTarget = 0.5; // 底下的左右視角回到窗口，回來時正好在窗口
+    s.cameraTarget = 0.5;
     s.keys.left = false;
     s.keys.right = false;
     document.body.classList.add('prank-up-open');
     $('nav-up').classList.add('active');
     layer.classList.remove('closing');
     layer.classList.add('open');
-    anim(layer, [{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], { duration: 300, easing: 'ease-out' });
+    anim(layer, [{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], { duration: 240, easing: 'ease-out' });
     syncUpBubbles();
     refreshFace();
     sync();
     return true;
   }
-  function exitUp(keepTarget) {
+  function exitUp(opts) {
     const s = S();
     const layer = $('prank-up');
+    const keepTarget = !!(opts && opts.keepTarget);
     if (!upOpen) { if (s && !layer) s.prankUpView = false; return false; }
     upOpen = false;
-    if (s) { s.prankUpView = false; if (!keepTarget) s.cameraTarget = 0.5; }
+    if (s) {
+      s.prankUpView = false;
+      if (!keepTarget) s.cameraTarget = 0.5;
+    }
     document.body.classList.remove('prank-up-open');
     const pill = $('nav-up');
     if (pill) pill.classList.remove('active');
     if (layer) {
       layer.classList.add('closing');
-      const a = anim(layer, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 300, easing: 'ease-in' });
+      const a = anim(layer, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 240, easing: 'ease-in' });
       const done = () => { if (!upOpen) layer.classList.remove('open', 'closing'); };
       if (a) a.onfinish = done; else done();
     }
@@ -1265,12 +2118,17 @@
     return $('patient-avatar-wrap').getBoundingClientRect();
   }
 
-  function shakeFace(strong) {
+  function shakeFace(strong, dir, heavy) {
     if (!upOpen) return;
-    anim($('prank-up-facewrap'), strong
-      ? [{ transform: 'translateX(0) rotate(0)' }, { transform: 'translateX(46px) rotate(7deg)' }, { transform: 'translateX(-18px) rotate(-3deg)' }, { transform: 'translateX(0) rotate(0)' }]
-      : [{ transform: 'translateX(0)' }, { transform: 'translateX(-18px)' }, { transform: 'translateX(14px)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(0)' }],
-    { duration: strong ? 380 : 320, easing: 'ease-out' });
+    const d = dir || 1;
+    const amp = heavy ? 72 : (strong ? 52 : 22);
+    const rot = heavy ? 14 : (strong ? 9 : 4);
+    anim($('prank-up-facewrap'), [
+      { transform: 'translateX(0) rotate(0)' },
+      { transform: `translateX(${amp * d}px) rotate(${rot * d}deg)` },
+      { transform: `translateX(${-amp * 0.35 * d}px) rotate(${-rot * 0.4 * d}deg)` },
+      { transform: 'translateX(0) rotate(0)' }
+    ], { duration: heavy ? 360 : (strong ? 260 : 220), easing: 'ease-out' });
   }
 
   function spawnUpStars() {
@@ -1286,17 +2144,18 @@
       const a = anim(st, [
         { transform: 'translate(0,0) scale(0.4)', opacity: 1 },
         { transform: `translate(${Math.cos(ang) * dist}px,${Math.sin(ang) * dist}px) scale(1.2)`, opacity: 0 }
-      ], { duration: 560, easing: 'ease-out' });
+      ], { duration: 500, easing: 'ease-out' });
       if (a) a.onfinish = () => st.remove(); else st.remove();
     }
   }
 
-  // 命中時大臉的效果：表情切到 hit、星星、晃動
-  function upHitFx(kind) {
+  function upHitFx(kind, dir, heavy) {
     hitUntil = Date.now() + HIT_FACE_MS;
     setTimeout(refreshFace, HIT_FACE_MS + 30);
-    spawnUpStars();
-    shakeFace(kind === 'punch');
+    if (upOpen) {
+      spawnUpStars();
+      shakeFace(kind === 'punch', dir, heavy);
+    }
     refreshFace();
   }
 
@@ -1309,10 +2168,9 @@
     const avoid = Array.from(document.querySelectorAll('#prank-up-bubble-patient, #prank-up-bubble-pharm'))
       .filter((n) => !n.classList.contains('hidden'))
       .map((n) => n.getBoundingClientRect());
-    const size = rnd(fr.width * 0.22, fr.width * 0.42);
+    const size = rnd(fr.width * 0.2, fr.width * 0.38);
     let x = 0, y = 0, found = false;
     for (let i = 0; i < 30 && !found; i++) {
-      // 多半濺在臉上，後面幾次放寬到臉的周圍
       const spread = i < 20 ? 0.9 : 1.3;
       const cx = fr.left + fr.width * (0.5 + rnd(-0.5, 0.5) * spread) - lr.left;
       const cy = fr.top + fr.height * (0.5 + rnd(-0.5, 0.5) * spread) - lr.top;
@@ -1332,7 +2190,6 @@
     cur.upSplats++;
   }
 
-  // 被嚇跑：大臉用 scared 表情往右邊滑出去（窗口本身馬上變空）
   function showLeaving(v, blooded) {
     const wrap = $('prank-up-facewrap');
     if (!wrap || !v) return;
@@ -1344,8 +2201,6 @@
   }
 
   // ================================================================ 虛構院名（惡搞模式）
-  // 作法：換掉文字節點與 title 屬性並記住原文；MutationObserver 處理之後動態生成的文件；
-  // 切回正常版時用記住的原文還原（不需要重新整理頁面）。
   const origText = new WeakMap();
   const origAttr = new WeakMap();
   let brandObserver = null;
@@ -1419,9 +2274,9 @@
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     if (save) {
-      try { global.localStorage.setItem(STORAGE_KEY, m); } catch (e) { /* file:// 下有些瀏覽器不給存，略過 */ }
+      try { global.localStorage.setItem(STORAGE_KEY, m); } catch (e) { /* file:// 下略過 */ }
     }
-    if (m === 'off') brandingOff(); // 選正常版後，選單上的院名馬上還原
+    if (m === 'off') brandingOff();
   }
   function syncPickerWithTutorial() {
     const picker = $('prank-mode-picker');
@@ -1451,11 +2306,12 @@
     exitUpNow();
     R = freshRun();
     cur = freshPatient(null);
+    selectedWeapon = 'fist';
+    comboCount = 0;
     if (stampOriginal !== null) setGameoverStamp(null);
     hideBanner();
     const m = mode();
     const st = S();
-    // 教學一定是正常版；教學結束或跳過後接著玩的時段一也維持正常版（不存進 localStorage）
     if (st && st.tutorial) selectMode('off', false);
     if (m === 'off') {
       teardown();
@@ -1464,6 +2320,7 @@
     }
     if (built && builtMode !== m) teardown();
     build();
+    selectWeapon('fist');
     brandingOn();
     clearPatientUI();
     updateChip();
@@ -1492,16 +2349,18 @@
     if (mode() === 'off') return [];
     const rows = [
       ['砸中', `${R.throws} 次`],
-      ['揍', `${R.punches} 次`],
+      ['打／武器', `${R.punches} 次`],
       ['濺血病人', `${R.bloodPatients} 位`],
       ...(isCost() ? [['嚇跑', `${R.fled} 位`]] : []),
       ['威脅', `${R.threats} 次`],
       ['嗆聲', `${R.taunts + R.slams} 次`],
       ['糾紛', `${R.disputes} 次`],
       ['偷卡', `${R.steals} 張`],
+      ...(R.stealCash > 0 ? [['偷現金', `${R.stealCash} 張`]] : []),
       ['被抓', `${R.caught} 次`],
       ['私房錢', `NT$ ${R.stash.toLocaleString('en-US')}`]
     ];
+    if (R.combos > 0) rows.push(['地獄連招', `${R.combos} 次`]);
     if (isCost()) rows.push(['最後客訴值', `${Math.min(R.complaint, C.complaintMax)}/${C.complaintMax}`]);
     return rows;
   }
@@ -1514,7 +2373,7 @@
       if (R.complaint >= C.complaintMax * 0.3) return g.costMid + extra;
       return g.costLow + extra;
     }
-    const total = R.throws + R.punches + R.threats + R.taunts + R.slams + R.steals;
+    const total = R.throws + R.punches + R.threats + R.taunts + R.slams + R.steals + R.stealCash;
     if (total >= 20) return g.chaosHigh + extra;
     if (total >= 8) return g.chaosMid + extra;
     return g.chaosLow + extra;
@@ -1543,7 +2402,7 @@
     kpis.parentNode.insertBefore(box, kpis.nextSibling);
   }
 
-  // 測試用：讀目前狀態、直接調客訴值或改設定
+  // 測試用
   function runtime() {
     return {
       mode: mode(),
@@ -1557,23 +2416,30 @@
       bloodPatients: R.bloodPatients,
       fled: R.fled,
       steals: R.steals,
+      stealCash: R.stealCash,
       caught: R.caught,
       stash: R.stash,
+      combos: R.combos,
       hits: cur.hits,
       anger: cur.anger,
       disputed: cur.disputed,
       splats: cur.splats,
       upSplats: cur.upSplats,
       up: upOpen,
-      faceExpr: currentExpr()
+      faceExpr: currentExpr(),
+      weapon: selectedWeapon,
+      muted: isMutedNow(),
+      blinded: isBlindedNow(),
+      comboCount
     };
   }
   function setComplaint(n) { R.complaint = n; updateChip(); }
-  function setStash(n) { R.stash = n; updateStash(); } // 測試用
+  function setStash(n) { R.stash = n; updateStash(); }
 
   global.PharmacyPrank = {
     config: PRANK_CONFIG,
     lines: LINES,
+    weapons: WEAPONS,
     onReset,
     onVisitDone,
     onSummary,
@@ -1581,6 +2447,8 @@
     runtime,
     setComplaint,
     setStash,
+    selectWeapon,
+    snapStep,
     faces: PRANK_FACES,
     faceExprs: FACE_EXPRS,
     pickFace,
