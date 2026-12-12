@@ -481,13 +481,19 @@ body.prank-up-open #nav-center.active { background: transparent; color: #b5c6cb;
 .prank-up-facewrap {
   position: relative;
   flex: none;
-  height: min(92%, 54vh);
+  align-self: flex-end;
+  height: min(94%, 64vh);
   aspect-ratio: 1 / 1;
   z-index: 2;
 }
 .prank-up-face, .prank-up-facestack { position: absolute; inset: 0; }
 .prank-up-base, .prank-up-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.prank-up-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; user-select: none; }
+.prank-up-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; pointer-events: none; user-select: none; filter: drop-shadow(0 8px 14px rgba(18, 30, 36, 0.22)); }
+/* 尚未補完專屬表情時的漫畫立繪微調回饋 */
+.prank-up-fb-hit .prank-up-img { filter: drop-shadow(0 8px 14px rgba(18, 30, 36, 0.22)) brightness(1.16) saturate(1.15); transform: scale(0.97, 1.03) rotate(-2deg); }
+.prank-up-fb-angry .prank-up-img, .prank-up-fb-bleeding .prank-up-img { filter: drop-shadow(0 8px 14px rgba(120, 18, 14, 0.28)) saturate(1.12) contrast(1.06); }
+.prank-up-fb-scared .prank-up-img { filter: drop-shadow(0 8px 14px rgba(18, 30, 36, 0.22)) saturate(0.75) brightness(1.06); }
+.prank-up-fb-aggrieved .prank-up-img { filter: drop-shadow(0 8px 14px rgba(18, 30, 36, 0.22)) saturate(0.85) hue-rotate(-6deg); }
 .prank-up-nose { transform-box: fill-box; transform-origin: top; animation: prank-drip 0.9s ease-out both; }
 .prank-up-nose-drop { animation: prank-drop 1.1s 0.7s ease-in infinite; }
 .prank-up-leaving { z-index: 6; }
@@ -766,11 +772,11 @@ body.prank-rude #dialogue-bar .dlg-btn:hover:not(:disabled) {
   position: fixed;
   bottom: 112px;
   right: 22px;
-  width: 132px;
+  width: 144px;
   display: none;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding: 8px;
   border-radius: 12px;
   background: rgba(28, 34, 38, 0.94);
@@ -781,6 +787,18 @@ body.prank-rude #dialogue-bar .dlg-btn:hover:not(:disabled) {
 }
 .prank-npc-box.show { display: flex; }
 .prank-npc-box.npc-security { border-color: #4aa3ff; cursor: default; }
+.prank-npc-portrait {
+  width: 112px;
+  height: 112px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #b8c9ce 0%, #d8e5e8 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.prank-npc-img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; pointer-events: none; }
 .prank-npc-box svg { width: 84px; height: 84px; display: block; }
 .prank-npc-tag {
   font-size: 12px;

@@ -219,8 +219,54 @@
     }
   };
 
-  // ================================================================ 臉部素材清單（往上看病人的臉）
-  const PRANK_FACES = [];
+  // ================================================================ 臉部素材清單（往上看病人的臉 — A 方案台式惡搞漫畫風）
+  const PRANK_FACES = [
+    {
+      code: 'f-elder',
+      gender: 'F',
+      elderly: true,
+      fallback: true,
+      images: {
+        calm: 'img/faces/f-elder-calm.png',
+        angry: 'img/faces/f-elder-angry.png',
+        hit: 'img/faces/f-elder-hit.png',
+        aggrieved: 'img/faces/f-elder-aggrieved.png',
+        scared: 'img/faces/f-elder-scared.png'
+      }
+    },
+    {
+      code: 'm-elder',
+      gender: 'M',
+      elderly: true,
+      fallback: true,
+      images: {
+        calm: 'img/faces/m-elder-calm.png'
+      }
+    },
+    {
+      code: 'm-adult',
+      gender: 'M',
+      elderly: false,
+      fallback: true,
+      images: {
+        calm: 'img/faces/m-adult-calm.png',
+        angry: 'img/faces/m-adult-angry.png'
+      }
+    },
+    {
+      code: 'f-adult',
+      gender: 'F',
+      elderly: false,
+      fallback: true,
+      images: {
+        calm: 'img/faces/f-adult-calm.png'
+      }
+    }
+  ];
+  const NPC_PORTRAITS = {
+    family: 'img/faces/npc-family.png',
+    security: 'img/faces/npc-security.png'
+  };
   const FACE_EXPRS = ['calm', 'angry', 'hit', 'bleeding', 'aggrieved', 'scared'];
   const HIT_FACE_MS = 450;
 
@@ -1615,7 +1661,7 @@
     if (marks && !marks.querySelector('.prank-staple-mark')) {
       const svg = document.createElement('div');
       svg.className = 'prank-staple-mark';
-      svg.style.cssText = 'position:absolute;left:34%;top:62%;width:32%;height:14%;pointer-events:none;';
+      svg.style.cssText = 'position:absolute;left:41%;top:51%;width:18%;height:11%;pointer-events:none;';
       svg.innerHTML =
         '<svg viewBox="0 0 90 36" width="100%" height="100%">' +
         '<path d="M16 4 L16 32 M45 4 L45 32 M74 4 L74 32" stroke="#d5dde2" stroke-width="5" stroke-linecap="round"/>' +
@@ -1649,7 +1695,7 @@
     if (marks && !marks.querySelector('.prank-blind-mark')) {
       const m = document.createElement('div');
       m.className = 'prank-blind-mark';
-      m.style.cssText = 'position:absolute;left:24%;top:36%;width:52%;height:18%;pointer-events:none;display:flex;justify-content:space-around;align-items:center;font-size:34px;text-shadow:0 0 12px #ff3333;';
+      m.style.cssText = 'position:absolute;left:36%;top:35%;width:28%;height:13%;pointer-events:none;display:flex;justify-content:space-around;align-items:center;font-size:28px;text-shadow:0 0 12px #ff3333;';
       m.innerHTML = '<span>🌀</span><span>🌀</span>';
       marks.appendChild(m);
     }
@@ -1894,7 +1940,8 @@
         const bb = $('prank-dh-bribe');
         if (bb) bb.addEventListener('click', bribeSecurity);
         npc.className = 'prank-npc-box show';
-        npc.innerHTML = FAMILY_NPC_SVG + `<div class="prank-npc-tag">💪 烙來的姪子</div><div class="prank-npc-hp">點我開扁 (${d.hp}/2)</div>`;
+        npc.innerHTML = `<div class="prank-npc-portrait"></div><div class="prank-npc-tag">💪 烙來的姪子</div><div class="prank-npc-hp">點我開扁 (${d.hp}/2)</div>`;
+        mountNpcPortrait(npc.querySelector('.prank-npc-portrait'), 'family', FAMILY_NPC_SVG);
       }
     } else if (d.kind === 'phone') {
       const tag = d.viral ? (isCost() ? '🔥 炎上中（動手 +10 客訴）' : '🔥 炎上中') : '🔴 LIVE 直播中';
@@ -1919,7 +1966,8 @@
       const bb = $('prank-dh-bribe');
       if (bb) bb.addEventListener('click', bribeSecurity);
       npc.className = 'prank-npc-box show npc-security';
-      npc.innerHTML = SECURITY_NPC_SVG + `<div class="prank-npc-tag">🛡️ 保全大哥</div><div class="prank-npc-hp">現場監控 ${sec}s</div>`;
+      npc.innerHTML = `<div class="prank-npc-portrait"></div><div class="prank-npc-tag">🛡️ 保全大哥</div><div class="prank-npc-hp">現場監控 ${sec}s</div>`;
+      mountNpcPortrait(npc.querySelector('.prank-npc-portrait'), 'security', SECURITY_NPC_SVG);
     }
     hud.querySelectorAll('button').forEach((b) => { b.disabled = !enabled || (b.id === 'prank-dh-bribe' && !canBribe); });
   }
@@ -2979,19 +3027,51 @@
     return make(v).replace(/ width="64" height="64"/, '').replace('viewBox="0 0 76 76"', 'viewBox="10 6 56 56" class="prank-up-base" preserveAspectRatio="xMidYMid meet"');
   }
 
+  function mountNpcPortrait(slot, kind, fallbackSvg) {
+    if (!slot) return;
+    const src = NPC_PORTRAITS[kind];
+    if (!src) { slot.innerHTML = fallbackSvg; return; }
+    const img = document.createElement('img');
+    img.className = 'prank-npc-img';
+    img.alt = '';
+    img.draggable = false;
+    img.addEventListener('error', () => { slot.innerHTML = fallbackSvg; });
+    img.src = src;
+    slot.appendChild(img);
+  }
+
+  function portraitNosebleedSVG() {
+    return '<svg class="prank-up-overlay prank-up-portrait-fx" viewBox="0 0 100 100" aria-hidden="true">' +
+      '<path class="prank-up-nose" d="M47.8 49.5 C47.3 54 47.4 58.5 48.2 61.8 C49.1 58.5 49.1 54 48.6 49.5 Z M51.5 49.5 C51.1 53.2 51.2 57 51.9 59.8 C52.7 57 52.7 53.2 52.3 49.5 Z" fill="#c8141c"/>' +
+      '<circle class="prank-up-nose-drop" cx="48.2" cy="63.5" r="1.4" fill="#c8141c"/>' +
+      '</svg>';
+  }
+
+  function fallbackFaceSrc(face, expr) {
+    if (!face || !face.fallback || !face.images) return '';
+    const imgs = face.images;
+    if (expr === 'bleeding' || expr === 'hit') return imgs.angry || imgs.calm || '';
+    return imgs.calm || imgs.angry || '';
+  }
+
   function buildFaceEl(v, expr, blooded) {
     const wrap = document.createElement('div');
     wrap.className = 'prank-up-facestack';
     wrap.dataset.expr = expr;
     const face = pickFace(v);
-    const src = face && face.images ? face.images[expr] : '';
+    const exactSrc = face && face.images ? face.images[expr] : '';
+    const src = exactSrc || fallbackFaceSrc(face, expr);
+    const isFallback = !exactSrc && !!src;
     const useSvg = () => {
       wrap.dataset.kind = 'svg';
+      wrap.classList.remove('is-portrait', 'prank-up-fb-angry', 'prank-up-fb-hit', 'prank-up-fb-bleeding', 'prank-up-fb-aggrieved', 'prank-up-fb-scared');
       wrap.innerHTML = faceBaseSVG(v) + faceOverlaySVG(v, expr, blooded);
     };
     if (src) {
       wrap.dataset.kind = 'img';
       wrap.dataset.faceCode = face.code || '';
+      wrap.classList.add('is-portrait');
+      if (isFallback) wrap.classList.add('prank-up-fb-' + expr);
       const img = document.createElement('img');
       img.className = 'prank-up-img';
       img.alt = '';
@@ -2999,6 +3079,9 @@
       img.addEventListener('error', useSvg);
       img.src = src;
       wrap.appendChild(img);
+      if (isFallback && (blooded || expr === 'bleeding')) {
+        wrap.insertAdjacentHTML('beforeend', portraitNosebleedSVG());
+      }
     } else {
       useSvg();
     }
