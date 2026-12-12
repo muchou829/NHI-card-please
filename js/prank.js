@@ -50,6 +50,20 @@
     notorietyMax: 5,         // 窗口殺氣上限
     notorietyIntimidateAt: 3,// 殺氣達門檻，下一位愛盧病人進場發抖並降格
     lootDropEnabled: true,   // 愛盧／硬核奧客被物理打服交卡時手抖掉現金在櫃台
+    liveDisputes: true,      // 第二批：三大糾紛真後果與反制開關
+    familyDialMs: 6000,      // 打電話烙人倒數（毫秒），期間可釘嘴／球棒／砸物斷法
+    familyTickMs: 4000,      // 家屬到場後每隔幾毫秒跳客訴與嘴砲
+    familyTickComplaint: 5,  // 家屬到場後每次嘴砲加的客訴
+    phoneViralMs: 4500,      // 直播開播滿幾毫秒進入「炎上中」
+    phoneViralPenalty: 10,   // 直播炎上期間每次暴力攻擊額外加的客訴
+    phoneActRelief: 15,      // 切客氣演戲反轉輿論倒扣的客訴
+    securityWatchMs: 10000,  // 保全現場盯場時間（毫秒）
+    securityWitnessPenalty: 15, // 保全盯場期間當面動手／偷竊額外加的客訴
+    bribeCost: 1500,         // 塞錢買通保全金額
+    bribeRelief: 25,         // 買通保全倒扣客訴
+    bobaCost: 2000,          // 請督導喝手搖飲壓公文金額
+    bobaRelief: 30,          // 請喝飲料倒扣客訴
+    bobaMinComplaint: 30,    // 客訴達多少且私房錢夠才亮請喝飲料按鈕
     // 惡搞模式換成虛構院名（長的先換）
     branding: [
       ['臺大醫院總院', '嘴砲醫院總院'],
@@ -580,6 +594,53 @@
     '剛看你對前面那個那麼客氣，我趕時間，通融一下直接給我藥啦！'
   ];
 
+  // 第二批：三大糾紛即時彈幕與 NPC 台詞
+  const DANMAKU_NORMAL = [
+    '卡一個置板凳',
+    '嘴砲醫院日常笑死',
+    '記者快來抄，標題我都想好了',
+    '藥師壓力太大了吧哈哈',
+    '這家領藥本來就要等超久',
+    '看起來好兇喔不敢去這間',
+    '有人知道這幾號窗口嗎？朝聖',
+    '這奧客聲音好吵喔'
+  ];
+  const DANMAKU_VIRAL = [
+    '🔥 炎上啦！突破千人觀看！',
+    '🔥 已經轉貼到爆料社團了！',
+    '🔥 院長出來面對！！',
+    '🔥 這段剪起來絕對上今晚新聞！'
+  ];
+  const DANMAKU_PRO_PHARM = [
+    '風向大逆轉！奧客自己在發瘋吧',
+    '藥師講話超客氣的啊，直播主在鬧三小',
+    '已檢舉造謠直播主，藥師辛苦了',
+    '拍拍藥師，遇到神經病好可憐',
+    '笑死公審翻車現場，關播吧阿伯'
+  ];
+  const FAMILY_NPC_SVG =
+    '<svg viewBox="0 0 80 80" aria-hidden="true">' +
+    '<circle cx="40" cy="40" r="24" fill="#e8b892" stroke="#5a3822" stroke-width="2"/>' +
+    '<path d="M18 32 Q40 12 62 32 L60 22 Q40 6 20 22 Z" fill="#1e1e1e"/>' +
+    '<rect x="20" y="33" width="17" height="10" rx="2" fill="#111" stroke="#444" stroke-width="1.5"/>' +
+    '<rect x="43" y="33" width="17" height="10" rx="2" fill="#111" stroke="#444" stroke-width="1.5"/>' +
+    '<line x1="37" y1="37" x2="43" y2="37" stroke="#111" stroke-width="2"/>' +
+    '<path d="M22 29 L36 33 M58 29 L44 33" stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<path d="M30 55 Q40 48 50 55" stroke="#6b1d18" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<path d="M16 74 Q40 58 64 74 Z" fill="#2b2b2b"/>' +
+    '</svg>';
+  const SECURITY_NPC_SVG =
+    '<svg viewBox="0 0 80 80" aria-hidden="true">' +
+    '<circle cx="40" cy="42" r="22" fill="#f0c8a4" stroke="#6a4830" stroke-width="2"/>' +
+    '<path d="M16 30 Q40 14 64 30 L62 24 Q40 12 18 24 Z" fill="#1b3a5c" stroke="#0d2238" stroke-width="1.5"/>' +
+    '<rect x="20" y="27" width="40" height="6" rx="2" fill="#0d2238"/>' +
+    '<circle cx="40" cy="22" r="4" fill="#f2d16b"/>' +
+    '<circle cx="32" cy="40" r="2.5" fill="#1c1c1c"/><circle cx="48" cy="40" r="2.5" fill="#1c1c1c"/>' +
+    '<path d="M26 35 L36 36 M54 35 L44 36" stroke="#222" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<line x1="33" y1="52" x2="47" y2="52" stroke="#5a3822" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<path d="M16 76 Q40 60 64 76 Z" fill="#1f4975"/>' +
+    '</svg>';
+
   // ================================================================ 小工具
   const G = () => global.PharmacyGame;
   const S = () => (G() ? G().state : null);
@@ -621,6 +682,7 @@
       disputes: 0, bloodPatients: 0, fled: 0,
       steals: 0, stealCash: 0, caught: 0, stash: 0,
       combos: 0, politeActs: 0, rudeActs: 0, brokenCount: 0, lootDrops: 0,
+      disputesCountered: 0, bribes: 0,
       complaint: 0, over: false,
       weaponHits: { fist: 0, bat: 0, backscratcher: 0, alcohol: 0, stapler: 0, scanner: 0 }
     };
@@ -630,7 +692,8 @@
       key, hits: 0, anger: 0, disputed: false, blooded: false,
       splats: 0, upSplats: 0, muteUntil: 0, blindUntil: 0,
       persona: 'cooperative', resolve: 0, maxResolve: 0,
-      broken: false, droppedLoot: false, intimidated: false, emboldened: false
+      broken: false, droppedLoot: false, intimidated: false, emboldened: false,
+      activeDispute: null
     };
   }
 
@@ -981,6 +1044,8 @@
       if (upOpen && (!s || !s.started || s.paused || s.finished || modalOpen())) exitUp();
     }
     syncStatusTags();
+    tickLiveDispute();
+    updateBobaBtn();
     refreshFace();
   }
 
@@ -1244,6 +1309,35 @@
     stash.className = 'stat-chip prank-stash';
     stash.innerHTML = '<span class="stat-label">私房錢</span><span id="hud-stash-val" class="stat-val">NT$ 0</span>';
     scoreChip0.parentNode.insertBefore(stash, scoreChip0);
+
+    // 私房錢常駐黑市：請督導喝珍奶壓客訴（客訴 >= 30 且私房錢 >= 2000 才顯示）
+    const boba = document.createElement('button');
+    boba.id = 'hud-boba-btn';
+    boba.type = 'button';
+    boba.className = 'prank-boba-btn';
+    boba.title = `花 NT$ ${C.bobaCost.toLocaleString('en-US')} 請督導喝珍奶，壓掉 ${C.bobaRelief} 點客訴`;
+    boba.textContent = '🧋 壓客訴';
+    boba.addEventListener('mousedown', (ev) => ev.preventDefault());
+    boba.addEventListener('click', buySupervisorBoba);
+    scoreChip0.parentNode.insertBefore(boba, scoreChip0);
+
+    // 第二批：三大糾紛互動面板、彈幕層、家屬/保全 NPC
+    const dh = document.createElement('div');
+    dh.id = 'prank-dispute-hud';
+    dh.className = 'prank-dispute-hud';
+    document.body.appendChild(dh);
+
+    const dm = document.createElement('div');
+    dm.id = 'prank-danmaku-layer';
+    dm.className = 'prank-danmaku-layer';
+    dm.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(dm);
+
+    const npc = document.createElement('div');
+    npc.id = 'prank-npc-box';
+    npc.className = 'prank-npc-box';
+    npc.addEventListener('click', onNpcClick);
+    document.body.appendChild(npc);
     if (builtMode === 'cost') {
       const chip = document.createElement('div');
       chip.id = 'hud-complaint';
@@ -1282,7 +1376,7 @@
       $('viewport').removeEventListener('wheel', onSnapWheel);
       $('viewport').removeEventListener('scroll', onViewportScroll);
     }
-    ['prank-tray', 'prank-pocket', 'prank-fling-zone', 'prank-stance-btn', 'prank-persona-chip', 'prank-row', 'prank-avatar-fx', 'prank-hit', 'prank-blood-layer', 'hud-prank-badge', 'hud-complaint', 'hud-stash', 'prank-banner'].forEach((id) => {
+    ['prank-tray', 'prank-pocket', 'prank-fling-zone', 'prank-stance-btn', 'prank-persona-chip', 'prank-row', 'prank-avatar-fx', 'prank-hit', 'prank-blood-layer', 'hud-prank-badge', 'hud-complaint', 'hud-stash', 'hud-boba-btn', 'prank-banner', 'prank-dispute-hud', 'prank-danmaku-layer', 'prank-npc-box'].forEach((id) => {
       const n = $(id);
       if (n) n.remove();
     });
@@ -1302,11 +1396,14 @@
       const n = $(id);
       if (n) n.innerHTML = '';
     });
+    clearLiveDispute();
   }
 
   function updateStash() {
     const v = $('hud-stash-val');
     if (v) v.textContent = 'NT$ ' + R.stash.toLocaleString('en-US');
+    updateBobaBtn();
+    renderDisputeHud();
   }
 
   function updateChip() {
@@ -1315,6 +1412,26 @@
     const shown = Math.min(R.complaint, C.complaintMax);
     $('hud-complaint-val').textContent = `${shown}/${C.complaintMax}`;
     chip.classList.toggle('prank-complaint-hot', shown >= C.complaintMax * 0.7);
+    updateBobaBtn();
+  }
+
+  function updateBobaBtn() {
+    const b = $('hud-boba-btn');
+    if (!b) return;
+    const show = isCost() && playable() && R.complaint >= C.bobaMinComplaint && R.stash >= C.bobaCost;
+    b.classList.toggle('show', show);
+  }
+
+  function buySupervisorBoba() {
+    if (!isCost() || !playable()) return;
+    if (R.stash < C.bobaCost || R.complaint <= 0) return;
+    R.stash -= C.bobaCost;
+    R.bribes++;
+    R.complaint = Math.max(0, R.complaint - C.bobaRelief);
+    updateStash();
+    updateChip();
+    sfx('playSuccess');
+    showBanner(`🧋 請督導喝全糖珍奶成功壓公文！（客訴 -${C.bobaRelief}）`, '督導邊咬珍珠邊把今天的客訴單塞進碎紙機。');
   }
 
   // ================================================================ 視覺特效與分部位打擊
@@ -1649,20 +1766,307 @@
     if (b) b.classList.remove('show');
   }
 
-  // ================================================================ 客訴值與糾紛
+  // ================================================================ 客訴值與三大糾紛真後果（第二批）
   function addComplaint(n) {
     if (!isCost() || !n) return;
-    R.complaint += n;
+    R.complaint = Math.max(0, R.complaint + n);
     updateChip();
   }
 
-  function triggerDispute() {
+  function spawnDanmaku(text, cls) {
+    const layer = $('prank-danmaku-layer');
+    if (!layer) return;
+    const d = document.createElement('div');
+    d.className = 'prank-danmaku' + (cls ? ' ' + cls : '');
+    d.textContent = text;
+    d.style.top = `${rnd(8, 170).toFixed(0)}px`;
+    layer.appendChild(d);
+    const dist = window.innerWidth + 460;
+    const a = anim(d, [
+      { transform: 'translateX(0)' },
+      { transform: `translateX(${-dist}px)` }
+    ], { duration: rnd(3800, 5600), easing: 'linear' });
+    if (a) a.onfinish = () => d.remove(); else setTimeout(() => d.remove(), 5000);
+  }
+
+  function flyPhoneAway() {
+    const r = targetRect();
+    const ph = document.createElement('div');
+    ph.className = 'prank-fist';
+    ph.textContent = '📱';
+    ph.style.left = `${r.left + r.width / 2}px`;
+    ph.style.top = `${r.top + r.height / 2}px`;
+    document.body.appendChild(ph);
+    const a = anim(ph, [
+      { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+      { transform: 'translate(260px,-220px) rotate(540deg) scale(0.5)', opacity: 0 }
+    ], { duration: 520, easing: 'ease-out' });
+    if (a) a.onfinish = () => ph.remove(); else ph.remove();
+  }
+
+  function clearLiveDispute() {
+    cur.activeDispute = null;
+    const hud = $('prank-dispute-hud');
+    if (hud) { hud.className = 'prank-dispute-hud'; hud.innerHTML = ''; }
+    const npc = $('prank-npc-box');
+    if (npc) { npc.className = 'prank-npc-box'; npc.innerHTML = ''; }
+    const dm = $('prank-danmaku-layer');
+    if (dm) dm.innerHTML = '';
+  }
+
+  function startLiveDispute(kind) {
+    if (!C.liveDisputes) return;
+    const now = Date.now();
+    if (kind === 'family') {
+      cur.activeDispute = { kind: 'family', stage: 'dialing', startAt: now, endAt: now + C.familyDialMs, hp: 2, lastTick: now };
+    } else if (kind === 'phone') {
+      cur.activeDispute = { kind: 'phone', stage: 'live', startAt: now, viewers: 64, viral: false, lastDanmaku: 0 };
+      spawnDanmaku(pick(DANMAKU_NORMAL));
+    } else if (kind === 'security') {
+      cur.activeDispute = { kind: 'security', stage: 'watching', startAt: now, endAt: now + C.securityWatchMs };
+    }
+    renderDisputeHud();
+  }
+
+  function renderDisputeHud() {
+    const hud = $('prank-dispute-hud');
+    const npc = $('prank-npc-box');
+    if (!hud || !npc) return;
+    const d = cur.activeDispute;
+    if (!d || !playable()) {
+      hud.className = 'prank-dispute-hud';
+      hud.innerHTML = '';
+      npc.className = 'prank-npc-box';
+      npc.innerHTML = '';
+      return;
+    }
+
+    const now = Date.now();
+    hud.className = `prank-dispute-hud show kind-${d.kind}`;
+    const canBribe = R.stash >= C.bribeCost;
+
+    if (d.kind === 'family') {
+      if (d.stage === 'dialing') {
+        const sec = Math.max(1, Math.ceil((d.endAt - now) / 1000));
+        hud.innerHTML =
+          `<div class="prank-dh-top"><span class="prank-dh-badge">📞 正在烙人中</span><span>剩 ${sec}s 殺到窗口</span></div>` +
+          '<div class="prank-dh-desc">快用 <strong>📎 釘書機</strong>、<strong>⚾ 球棒</strong> 或 <strong>砸東西</strong> 斷法打飛手機！</div>';
+        npc.className = 'prank-npc-box';
+        npc.innerHTML = '';
+      } else {
+        hud.innerHTML =
+          `<div class="prank-dh-top"><span class="prank-dh-badge">🚨 家屬殺到現場</span><span>體力 ${d.hp}/2</span></div>` +
+          '<div class="prank-dh-desc">練過的姪子堵在窗口雙倍嘴砲，每 4 秒狂加客訴！</div>' +
+          '<div class="prank-dh-actions">' +
+          '<button id="prank-dh-fight" type="button" class="prank-dh-btn btn-fight">⚾ 連家屬一起放倒</button>' +
+          `<button id="prank-dh-bribe" type="button" class="prank-dh-btn"${canBribe ? '' : ' disabled'}>💸 塞 $${C.bribeCost} 請保全架走</button>` +
+          '</div>';
+        const fb = $('prank-dh-fight');
+        if (fb) fb.addEventListener('click', hitFamilyNpc);
+        const bb = $('prank-dh-bribe');
+        if (bb) bb.addEventListener('click', bribeSecurity);
+        npc.className = 'prank-npc-box show';
+        npc.innerHTML = FAMILY_NPC_SVG + `<div class="prank-npc-tag">💪 烙來的姪子</div><div class="prank-npc-hp">點我開扁 (${d.hp}/2)</div>`;
+      }
+    } else if (d.kind === 'phone') {
+      const tag = d.viral ? '🔥 炎上中（動手 +10 客訴）' : '🔴 LIVE 直播中';
+      hud.innerHTML =
+        `<div class="prank-dh-top"><span class="prank-dh-badge"><span class="prank-dh-live-dot"></span>${tag}</span><span>👁 ${d.viewers.toLocaleString('en-US')}</span></div>` +
+        '<div class="prank-dh-desc">用 <strong>🔫 條碼槍</strong> 燒鏡頭／砸手機斷播，或裝無辜演戲反轉風向！</div>' +
+        '<div class="prank-dh-actions">' +
+        `<button id="prank-dh-act" type="button" class="prank-dh-btn btn-act">🎭 切客氣裝無辜演戲（客訴 -${C.phoneActRelief}）</button>` +
+        '</div>';
+      const ab = $('prank-dh-act');
+      if (ab) ab.addEventListener('click', actInnocentOnStream);
+      npc.className = 'prank-npc-box';
+      npc.innerHTML = '';
+    } else if (d.kind === 'security') {
+      const sec = Math.max(1, Math.ceil((d.endAt - now) / 1000));
+      hud.innerHTML =
+        `<div class="prank-dh-top"><span class="prank-dh-badge">🛡️ 保全盯場中</span><span>剩 ${sec}s</span></div>` +
+        `<div class="prank-dh-desc">別當面打人或偷錢（被抓包額外 +${C.securityWitnessPenalty} 客訴），或直接塞錢打發！</div>` +
+        '<div class="prank-dh-actions">' +
+        `<button id="prank-dh-bribe" type="button" class="prank-dh-btn"${canBribe ? '' : ' disabled'}>💸 塞 $${C.bribeCost} 請保全架走奧客（客訴 -${C.bribeRelief}）</button>` +
+        '</div>';
+      const bb = $('prank-dh-bribe');
+      if (bb) bb.addEventListener('click', bribeSecurity);
+      npc.className = 'prank-npc-box show npc-security';
+      npc.innerHTML = SECURITY_NPC_SVG + `<div class="prank-npc-tag">🛡️ 保全大哥</div><div class="prank-npc-hp">現場監控 ${sec}s</div>`;
+    }
+  }
+
+  function tickLiveDispute() {
+    const d = cur.activeDispute;
+    if (!d || !playable()) return;
+    const now = Date.now();
+    if (d.kind === 'family') {
+      if (d.stage === 'dialing' && now >= d.endAt) {
+        d.stage = 'arrived';
+        d.lastTick = now;
+        // 家屬衝進窗口：頑固值 +2，雙倍壓力
+        if (activeIssue()) {
+          cur.broken = false;
+          cur.resolve = Math.min(cur.maxResolve + 2, cur.resolve + 2);
+          cur.maxResolve = Math.max(cur.maxResolve, cur.resolve);
+        }
+        sfx('playError');
+        shakeScreen(1.4);
+        showBanner('🚨 烙來的家屬殺到窗口了！', '練過的姪子：「聽說就是你這個數藥的在欺負我阿伯？！」');
+        renderPersonaUI();
+      } else if (d.stage === 'arrived' && now - d.lastTick >= C.familyTickMs) {
+        d.lastTick = now;
+        addComplaint(C.familyTickComplaint);
+        patientSay('我姪子都來了啦！！今天沒跪下來道歉你別想下班！！');
+        checkOver();
+      }
+    } else if (d.kind === 'phone') {
+      d.viewers += Math.round(rnd(35, 95));
+      if (!d.viral && now - d.startAt >= C.phoneViralMs) {
+        d.viral = true;
+        spawnDanmaku(pick(DANMAKU_VIRAL), 'viral');
+      }
+      if (now - d.lastDanmaku >= 1100) {
+        d.lastDanmaku = now;
+        spawnDanmaku(d.viral && Math.random() < 0.4 ? pick(DANMAKU_VIRAL) : pick(DANMAKU_NORMAL), d.viral ? 'viral' : '');
+      }
+    } else if (d.kind === 'security') {
+      if (now >= d.endAt) {
+        clearLiveDispute();
+        showBanner('🛡️ 保全巡完離開了', '保全大哥：「看來沒事了，我去巡別層樓喔。」');
+        return;
+      }
+    }
+    renderDisputeHud();
+  }
+
+  // 反制 1：打斷烙人撥號 / 扁家屬 / 燒直播鏡頭 / 裝無辜演戲 / 塞錢買通保全
+  function checkDisputeActionReaction(actionKind, isSteal) {
+    const d = cur.activeDispute;
+    if (!d) return false;
+    if (d.kind === 'family' && d.stage === 'dialing') {
+      if (actionKind === 'stapler' || actionKind === 'bat' || actionKind === 'throw') {
+        flyPhoneAway();
+        clearLiveDispute();
+        R.disputesCountered++;
+        sfx('playSuccess');
+        showBanner('📵 斷法成功！手機被你打飛！', '病人：「幹我手機飛出去了！！喂？喂？！沒訊號了啦！！」');
+        patientSay('幹我手機飛出去了！！我姪子還沒聽到我在幾號窗啦！！');
+        return true;
+      }
+    } else if (d.kind === 'phone') {
+      if (actionKind === 'scanner' || actionKind === 'throw') {
+        flyPhoneAway();
+        clearLiveDispute();
+        R.disputesCountered++;
+        sfx('playSuccess');
+        showBanner('📵 直播訊號中斷！', actionKind === 'scanner' ? '條碼雷射精準燒出黑點，直播強制斷線！' : '手機被你砸飛，爆料直播強制下線！');
+        patientSay(actionKind === 'scanner' ? '幹我剛買的手機鏡頭被你雷射燒壞了啦！！' : '幹我手機摔裂了啦！！直播斷線了！！');
+        return true;
+      } else if (d.viral && !isSteal) {
+        addComplaint(C.phoneViralPenalty);
+        const r = targetRect();
+        showComboBadge(r.left + r.width / 2, r.top + 36, `🔥 直播炎上 +${C.phoneViralPenalty} 客訴`);
+      }
+    } else if (d.kind === 'security') {
+      // 保全盯場期間當面揮武器／打人／偷竊被抓包
+      addComplaint(C.securityWitnessPenalty);
+      const r = targetRect();
+      showComboBadge(r.left + r.width / 2, r.top + 36, `📯 保全目擊 +${C.securityWitnessPenalty} 客訴`);
+      showBanner('📯 保全吹哨抓包！', '保全大哥：「喂！！當著我的面還敢亂來？這筆我直接報上去！」');
+    }
+    return false;
+  }
+
+  function onNpcClick(ev) {
+    const d = cur.activeDispute;
+    if (!d || d.kind !== 'family' || d.stage !== 'arrived') return;
+    ev.stopPropagation();
+    hitFamilyNpc();
+  }
+
+  function hitFamilyNpc() {
+    const d = cur.activeDispute;
+    if (!d || d.kind !== 'family' || d.stage !== 'arrived' || !playable()) return;
+    const dmg = selectedWeapon === 'bat' ? 2 : 1;
+    d.hp = Math.max(0, d.hp - dmg);
+    shakeScreen(1.6);
+    sfx('playStamp');
+    sfx('playError');
+    const npc = $('prank-npc-box');
+    if (d.hp <= 0) {
+      R.disputesCountered++;
+      addNotoriety(2);
+      addComplaint(10);
+      if (npc) {
+        anim(npc, [
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(220px,-140px) rotate(120deg)', opacity: 0 }
+        ], { duration: 420, easing: 'ease-out' });
+      }
+      setTimeout(clearLiveDispute, 380);
+      showBanner('💥 連烙來的家屬一起物理放倒！', '練過的姪子：「靠北這藥師比我還會打…阿伯你保重我先閃了…」');
+      pharmSay('還有誰要叫？一起叫過來我順便幫你們團購急診掛號。');
+      checkOver();
+    } else {
+      if (npc) anim(npc, [{ transform: 'translateX(0)' }, { transform: 'translateX(18px) rotate(8deg)' }, { transform: 'translateX(0)' }], { duration: 240 });
+      renderDisputeHud();
+      patientSay('幹你連我姪子都敢打？！阿明快扁他啊！！');
+    }
+  }
+
+  function actInnocentOnStream() {
+    const d = cur.activeDispute;
+    if (!d || d.kind !== 'phone' || !playable()) return;
+    setStance('polite');
+    clearLiveDispute();
+    R.disputesCountered++;
+    R.politeActs++;
+    addComplaint(-C.phoneActRelief);
+    sfx('playSuccess');
+    for (let i = 0; i < 4; i++) {
+      setTimeout(() => spawnDanmaku(pick(DANMAKU_PRO_PHARM), 'pro-pharm'), i * 260);
+    }
+    pharmSay('先生您冷靜一下，我們一切照健保規定幫您核對喔，後面大家都在等呢（微笑）。');
+    patientSay('靠北聊天室風向怎麼全在罵我？！不播了啦幹！！');
+    showBanner(`🎭 裝無辜反轉輿論成功！（客訴 -${C.phoneActRelief}）`, '網友一面倒力挺藥師，奧客公審翻車氣到關播！');
+  }
+
+  function bribeSecurity() {
+    const d = cur.activeDispute;
+    if (!d || !playable() || R.stash < C.bribeCost) return;
+    R.stash -= C.bribeCost;
+    R.bribes++;
+    R.disputesCountered++;
+    addComplaint(-C.bribeRelief);
+    updateStash();
+    clearLiveDispute();
+    sfx('playSuccess');
+    if (isCost()) {
+      const iss = activeIssue();
+      if (iss === 'not_called' || iss === 'wrong_window_b') {
+        const leavingVisual = S().currentVisit ? S().currentVisit.visual : null;
+        const leavingBlood = cur.blooded;
+        if (G().prankScareOff()) {
+          R.fled++;
+          showLeaving(leavingVisual, leavingBlood);
+          sync();
+        }
+      } else {
+        G().prankResolveAnomalies();
+      }
+    }
+    showBanner(`💸 塞 NT$ ${C.bribeCost} 買通保全！（客訴 -${C.bribeRelief}）`, '保全收完現金秒翻臉：「這位民眾你太激動了，跟我出去冷靜一下！」');
+    pharmSay('保全大哥辛苦了，這點茶水費拿去買飲料喔。');
+  }
+
+  function triggerDispute(forceKind) {
     cur.disputed = true;
     R.disputes++;
-    const ev = pick(LINES.dispute);
+    const ev = forceKind ? (LINES.dispute.find((e) => e.kind === forceKind) || pick(LINES.dispute)) : pick(LINES.dispute);
     showBanner(ev.title, fill(pick(ev.lines)));
     sfx('playError');
     addComplaint(C.dispute);
+    startLiveDispute(ev.kind);
   }
 
   function checkDispute(force) {
@@ -1746,7 +2150,9 @@
       ? pick(LINES.patient.blood)
       : (clutterKind && LINES.patient.throwClutter[clutterKind] ? pick(LINES.patient.throwClutter[clutterKind]) : pick(LINES.patient.throw));
     patientSay(pLine);
+    const hadDispute = !!cur.activeDispute;
     checkDispute(isCost() && firstBlood);
+    if (hadDispute) checkDisputeActionReaction('throw', false);
     const src = clutterKind === 'credit_card' ? 'throw_credit' : 'throw';
     const causal = applyCausalPressure(src, { keepPatientLine: firstBlood || !!clutterKind });
     // 若未到號／B 窗已被打穿但在 applyCausalPressure 前還沒清掉，保持嚇跑行為一致
@@ -1785,6 +2191,7 @@
     comboCount = (now - lastComboTime < 1800) ? comboCount + 1 : 1;
     lastComboTime = now;
 
+    const hadDispute = !!cur.activeDispute;
     R.punches++;
     R.weaponHits[selectedWeapon] = (R.weaponHits[selectedWeapon] || 0) + 1;
 
@@ -1870,8 +2277,9 @@
       checkDispute(isCost() && firstBlood);
     }
 
-    // 任何武器攻擊都會針對「當前異常」推進因果纏鬥（打穿臉皮直接交卡／轟走）
+    // 任何武器攻擊都會針對「當前異常」推進因果纏鬥（打穿臉皮直接交卡／轟走），並觸發糾紛反制／目擊判定
     if (playable()) {
+      if (hadDispute) checkDisputeActionReaction(selectedWeapon, false);
       applyCausalPressure(selectedWeapon, { keepPatientLine: true });
     }
     checkOver();
@@ -2152,6 +2560,7 @@
       sfx('playError');
       shakeAvatar(false);
       patientSay(pick(isCash ? LINES.caughtCash : LINES.caught));
+      const wasSec = !!(cur.activeDispute && cur.activeDispute.kind === 'security');
       if (cur.disputed) {
         const ev2 = pick(LINES.dispute);
         showBanner(ev2.title, fill(pick(ev2.lines)));
@@ -2159,6 +2568,7 @@
         triggerDispute();
       }
       addComplaint(C.stealCaught);
+      if (wasSec) checkDisputeActionReaction('steal', true);
       checkOver();
     } else {
       dom.classList.remove('dragging');
@@ -2177,6 +2587,10 @@
         pharmSay(pick(LINES.stealBlind));
       } else {
         pharmSay(pick(isCash ? LINES.stealCash : LINES.steal));
+        if (cur.activeDispute && cur.activeDispute.kind === 'security') {
+          checkDisputeActionReaction('steal', true);
+          checkOver();
+        }
       }
     }
   }
@@ -2999,6 +3413,9 @@
       rudeActs: R.rudeActs,
       brokenCount: R.brokenCount,
       title: pharmacistTitle(),
+      disputesCountered: R.disputesCountered,
+      bribes: R.bribes,
+      activeDispute: cur.activeDispute ? { kind: cur.activeDispute.kind, stage: cur.activeDispute.stage, viral: !!cur.activeDispute.viral, hp: cur.activeDispute.hp || 0 } : null,
       muted: isMutedNow(),
       blinded: isBlindedNow(),
       comboCount
@@ -3022,6 +3439,8 @@
     setStance,
     setPersona,
     activeIssue,
+    triggerDispute,
+    buySupervisorBoba,
     snapStep,
     faces: PRANK_FACES,
     faceExprs: FACE_EXPRS,

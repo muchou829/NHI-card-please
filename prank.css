@@ -606,3 +606,145 @@ body.prank-rude #dialogue-bar .dlg-btn:hover:not(:disabled) {
   color: #ffe27a;
   font-size: 12px;
 }
+
+/* ---------- 005 第二批：三大糾紛即時互動面板、直播彈幕、家屬/保全 NPC、花私房錢 ---------- */
+.prank-dispute-hud {
+  position: fixed;
+  top: 56px;
+  right: 16px;
+  width: min(340px, 34vw);
+  background: rgba(24, 20, 22, 0.94);
+  border: 2.5px solid #e03c31;
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  z-index: 2600;
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+}
+.prank-dispute-hud.show { display: flex; }
+.prank-dispute-hud.kind-phone { border-color: #ff2e55; }
+.prank-dispute-hud.kind-family { border-color: #ff9800; }
+.prank-dispute-hud.kind-security { border-color: #4aa3ff; }
+.prank-dh-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 900;
+}
+.prank-dh-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  background: #d92d20;
+  color: #fff;
+}
+.kind-security .prank-dh-badge { background: #1d6ec2; }
+.kind-family .prank-dh-badge { background: #d97706; }
+.prank-dh-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  animation: prank-blink 0.8s infinite;
+}
+@keyframes prank-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+.prank-dh-desc { font-size: 12px; line-height: 1.45; color: #f0e6e4; }
+.prank-dh-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.prank-dh-btn {
+  border: 1.5px solid #ffcf56;
+  background: linear-gradient(135deg, #7c5114, #4f3108);
+  color: #fff5cc;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.12s;
+}
+.prank-dh-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.16); }
+.prank-dh-btn:disabled { opacity: 0.42; cursor: not-allowed; filter: grayscale(0.5); }
+.prank-dh-btn.btn-act { border-color: #7ee787; background: linear-gradient(135deg, #1f6b43, #124027); color: #e6ffed; }
+.prank-dh-btn.btn-fight { border-color: #ff7b72; background: linear-gradient(135deg, #a61e16, #66100b); color: #fff; }
+
+/* 直播即時彈幕層 */
+.prank-danmaku-layer {
+  position: fixed;
+  top: 52px;
+  left: 0;
+  right: 0;
+  height: 220px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2550;
+}
+.prank-danmaku {
+  position: absolute;
+  left: 100vw;
+  white-space: nowrap;
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9), 0 0 2px #000;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.32);
+}
+.prank-danmaku.pro-pharm { color: #8ff7b2; background: rgba(16, 78, 42, 0.55); }
+.prank-danmaku.viral { color: #ffe27a; background: rgba(155, 22, 16, 0.55); }
+
+/* 進場 NPC（烙來的家屬 / 盯場保全） */
+.prank-npc-box {
+  position: fixed;
+  bottom: 112px;
+  right: 22px;
+  width: 132px;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(28, 34, 38, 0.94);
+  border: 2.5px solid #ff9800;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  z-index: 2580;
+  cursor: crosshair;
+}
+.prank-npc-box.show { display: flex; }
+.prank-npc-box.npc-security { border-color: #4aa3ff; cursor: default; }
+.prank-npc-box svg { width: 84px; height: 84px; display: block; }
+.prank-npc-tag {
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffe27a;
+  text-align: center;
+}
+.prank-npc-hp { font-size: 11px; font-weight: 800; color: #ff9c94; }
+
+/* HUD 常駐「請督導喝飲料壓客訴」按鈕 */
+.prank-boba-btn {
+  display: none;
+  border: 1.5px solid #ffe27a;
+  background: linear-gradient(135deg, #875e1c, #52360c);
+  color: #fff6cf;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 0 8px rgba(255, 226, 122, 0.35);
+}
+.prank-boba-btn.show { display: inline-flex; align-items: center; gap: 3px; }
+.prank-boba-btn:hover { filter: brightness(1.18); transform: translateY(-1px); }
