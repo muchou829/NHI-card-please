@@ -82,190 +82,88 @@
   // ================================================================ 台詞（台灣藥局地獄嘴砲版，無 AI 味）
   const LINES = {
     pharm: {
-      threat: [
-        '你講話最好客氣一點，等一下要吞進肚子裡的東西現在在我手上。',
-        '東西快點交出來，不然這包我多送你兩顆助眠的，睡到明年。',
-        '再凹啊，我處方箋等下直接塞碎紙機，你明天從頭掛號。',
-        '再不配合，這袋我就當過號退回藥庫，看你今晚撐不撐得過去。',
-        '保全就在後面，他今天剛被老婆罵，正缺一個沙包。',
-        '你慢慢拖沒關係，反正領完這包下次搞不好直接領牌位。',
-        '東西交出來，不然我現在把你姓名印在黑名單貼玻璃上。',
-        '我數到三，不要逼我在調劑室拿傢伙出來。'
-      ],
-      taunt: [
-        '剛剛算錢斤斤計較，現在號碼這麼大看不到，突發性眼盲喔？',
-        '對啦我就撿藥的，至少不像你撿角。',
-        '你這包藥沒救啦，健保不給付智商。',
-        '批價跑得比誰都快，叫號就變漸凍人喔？',
-        '耳朵跟眼睛壞一邊就算了，兩個一起壞你怎麼走進來的？',
-        '看診看那麼久，醫生沒順便幫你轉身心科喔？',
-        '後面二十個都在瞪你，當自己進場走紅毯喔？',
-        '要發呆去旁邊家屬區，不要站窗口卡風水。'
-      ],
-      slam: [
-        '（砰！）當這裡許願池喔？東西亂丟就想變出藥？',
-        '（砰！）玻璃很貴，但打你比較划算。',
-        '（砰！）講三遍還聽不懂，健保卡要不要順便換殘障手冊？',
-        '（砰！）再敲一次玻璃，你手跟這張桌子今天只能留一個。',
-        '（砰！）耳屎清一下再出來看醫生好不好？',
-        '（砰！）前面螢幕字比你臉還大，到底在看哪裡？'
-      ],
+      // 一組一起抽，避免吐槽和回答各自抽到不同話題。
+      exchanges: {
+        threat: [
+          ['再鬧我叫保全來喔！', '叫啊！我要問他這裡有沒有別的窗口！'],
+          ['保全大哥！這位想加演一場！', '我只是想領藥，怎麼連保全都要買票？'],
+          ['要不要我按鈴請保全過來聽？', '按啊！正好缺個人幫我評評理！']
+        ],
+        taunt: [
+          ['站這麼久，窗口要改登記在你名下嗎？', '改啊！先把你這個房客趕出去！'],
+          ['後面都排到可以組棒球隊了，你還要站多久？', '那我排第一個，怎麼還不讓我上場？'],
+          ['你這包藥沒救啦，健保不給付智商。', '那你這張嘴有自費消音的選項嗎？'],
+          ['領藥還是走紅毯？要不要幫你拍照？', '拍啊！你名牌記得一起入鏡，我要附在客訴單上！'],
+          ['你跟這個窗口感情很好齁？捨不得走？', '我跟我的藥感情比較好，快讓我們團圓啦！']
+        ],
+        slam: [
+          ['（砰！）醒醒，這張桌子都比你有反應！', '桌子會回你喔？那你跟它講好了！'],
+          ['（砰！）聽到沒？這叫窗口服務鈴！', '服務鈴是給我按的吧？你自己拍什麼啦！'],
+          ['（砰！）桌子都震三下了！', '你那一下連我昨天的早餐都震出來了啦！']
+        ],
+        paper: [['紙團接好，裡面有後排的心聲！', '誰在紙團上寫「換下一位」？字還這麼大！']],
+        eraser: [['橡皮擦借你，投訴單重寫！', '橡皮擦丟回來也沒用，我用原子筆寫的！']],
+        box: [['空藥盒送你，裝一下你的耐心。', '難怪是空盒，我的耐心早就用完了！']],
+        cap: [['筆蓋接好，你那支筆快乾了！', '筆蓋還我！投訴單還差你名字沒寫！']]
+      },
       throwClutter: {
         blood_slip: [
-          '抽血單放藥局幹嘛？要我拿針幫你抽喔？',
-          '這裡發藥的不是抽血站，單子拿回去自己刺。'
+          ['抽血單放藥局幹嘛？要我幫你抽喔？', '抽血單還我！我空腹八小時就等這張！'],
+          ['抽血單退件，請往隔壁飛！', '抽血單飛過去了，我人還在這裡啊！']
         ],
         med_receipt: [
-          '繳費收據塞這裡幹嘛？當我要幫你報稅喔？',
-          '這裡藥局不是資源回收場，垃圾自己帶回去吃。'
+          ['繳費收據塞這裡幹嘛？當我要幫你報稅喔？', '報什麼稅啦！那張收據我要拿去請保險的！'],
+          ['這張收據是給我對發票的嗎？', '收據又不會中獎！你把它揉成這樣我要怎麼報帳啦！']
         ],
         reg_ticket: [
-          '舊號碼牌留著拜祖先喔？拿走！',
-          '這張過期號碼牌貼你額頭剛好。'
+          ['舊號碼牌留著集點喔？', '集滿十張號碼牌可以換一個正常的藥師嗎？'],
+          ['這張過期號碼牌貼你額頭剛好。', '號碼牌貼這裡我自己哪看得到啦！']
         ],
         banknote: [
-          '這張拿回去，夠你去隔壁掛眼科。',
-          '擺錢出來炫富喔？拿去掛身心科啦。'
+          ['鈔票拿好，這窗不收小費。', '誰要給你小費！我的鈔票都被你揉爛了啦！'],
+          ['這張鈔票原路退回，免手續費。', '退錢就退錢，誰叫你拿鈔票甩我臉啦！']
         ],
         credit_card: [
-          '拿信用卡領藥，你要刷分期還是買一送一？',
-          '這張刷不出來你的智商啦，換健保卡！'
+          ['這張信用卡要刷分期還是買一送一？', '我信用卡都快刷爆了，你還想賣我什麼啦！'],
+          ['信用卡退刷，感應一下你的額頭！', '感應機在櫃台！你把信用卡往我臉上刷幹嘛？！']
         ]
       },
       weapon: {
+        fist: [
+          ['這拳免掛號，現場直接叫號！', '幹！叫號用喊的就好，幹嘛用拳頭啦？！'],
+          ['本窗口提供拳頭蓋章，請查收。', '章蓋在紙上啦！我這張臉哪裡像處方箋！']
+        ],
         bat: [
-          '你以為只有馬路上有球棒隊喔？藥局櫃台底下也有啦。',
-          '再拍一次玻璃，我拿鋁棒幫你做免費骨質密度檢測。',
-          '來，幫你打一發全壘打直接保送急診。'
+          ['藥局棒球隊，第四棒上場！', '我又不是棒球！你那根球棒從哪冒出來的啦！'],
+          ['來，這一球直接送上看台。', '看台在哪？我只看到球棒欸！']
         ],
         backscratcher: [
-          '阿伯你剛說肩頸痠痛對吧？藥師免費幫你敲兩下。',
-          '叩叩叩，裡面聽起來空空的欸，水要倒出來喔。',
-          '沒事，幫你提神醒腦，免得又忘記帶健保卡。'
+          ['搥背棒加值服務，免費敲兩下。', '搥背棒是敲背的！我頭頂有長背嗎？！'],
+          ['叩叩叩，裡面聽起來空空的欸。', '你再敲一次，裡面就只剩回音了啦！']
         ],
         alcohol: [
-          '幫你消個毒，剛剛嘴巴噴太多糞了。',
-          '75% 酒精免費噴，口臭順便處理一下。'
+          ['本窗口免費清消，酒精不用錢！', '咳咳！要清消你噴桌子啊！'],
+          ['75% 酒精，這下夠清醒了吧？', '清醒到眼淚都出來了！酒精收起來啦！']
         ],
         alcoholCombo: [
-          '流血了要消毒啊，這叫專業藥事照護，忍一下喔！',
-          '幫你清創一下免得破傷風，不用收部分負擔！'
+          ['流血了還附消毒服務，夠周到吧？', '鼻血是你弄的，消毒也你來，整套都給你賺！'],
+          ['酒精加碼，這次不收部分負擔！', '我寧可付錢！酒精噴到傷口超痛啦！']
         ],
         stapler: [
-          '剛剛不是很有意見？幫你嘴角收個邊，防漏風。',
-          '字那麼多誰要看，幫你釘起來比較安靜。'
+          ['幫你嘴角收個邊，防漏風。', '唔唔唔！（指著嘴角瘋狂搖頭）'],
+          ['窗口靜音鍵，喀嚓！', '唔——！（指著釘書機，拚命比「復原」）']
         ],
         scanner: [
-          '嗶不出來欸，你這顆頭是不是過期條碼？',
-          '順便幫你照個眼底，嗯，一片漆黑跟你的未來一樣。',
-          '系統顯示查無腦部資料，我先幫你掛神經內科喔。'
+          ['嗶不出來欸，你這顆頭是不是過期條碼？', '條碼在紙上！你照得我眼前一片白啦！'],
+          ['系統顯示查無腦部資料。', '你拿條碼槍掃我眼睛，當然查不到腦啊！']
         ]
       }
     },
     patient: {
-      throw: [
-        '靠北你丟三小？！藥還沒拿到先吃你一記暗器喔？！',
-        '幹你丟我眼鏡！！這副配八千你這個月白做工了啦！！',
-        '丟很準喔？難怪發藥發那麼慢，平常在裡面練投球是不是？！',
-        '喂！{queueLabel} 號在這裡不是你的標靶欸！！',
-        '靠北你把垃圾往我臉上甩？！我要叫記者來！！',
-        '幹什麼鬼東西糊我一臉？！你等下不要下班！！'
-      ],
-      throwClutter: {
-        blood_slip: [
-          '靠北那是我的抽血單！！不見了你幫我重抽喔？！',
-          '幹你把抽血單甩我臉上？！我剛空腹八小時欸！！'
-        ],
-        med_receipt: [
-          '那張收據我要請保險的欸！！破掉你賠喔幹！！',
-          '靠北把收據揉成這樣砸我，你薪水準備拿來賠！！'
-        ],
-        reg_ticket: [
-          '幹我只是忘記收起來，你用丟的是怎樣啦？！',
-          '靠北一張號碼牌也要丟我臉，你壓力很大喔？！'
-        ],
-        banknote: [
-          '幹你拿我自己的錢砸我臉？！有沒有天理啊？！',
-          '靠北用鈔票甩我臉很爽是不是？！拿回來啦！！'
-        ],
-        credit_card: [
-          '幹這張白金卡被你甩歪了！！刮花你賠得起喔？！',
-          '靠北拿錯一下而已，有必要把卡當飛鏢射我嗎？！'
-        ]
-      },
       glassMiss: [
         '砸玻璃幹嘛啦，要拆醫院喔？！',
         '靠北嚇死我，你丟那麼歪還想打人喔？',
         '玻璃都快被你砸破了，你們醫院不管管喔？！'
-      ],
-      punch: [
-        '幹你真的打喔？！你不要跑！！我馬上躺地上演給監視器看！！',
-        '靠北打這麼大力，你平常是在調劑室練拳擊喔？！',
-        '好啊打臉啊，等一下我去驗傷順便把十年前的舊傷一起算進去！！',
-        '你手勁這麼大不去推拿來這裡撿藥幹嘛啦？！',
-        '幹！！我這張臉剛打完肉毒欸！！歪掉你賠十萬！！',
-        '靠北還連打！！這裡是藥局還是格鬥場啦！！'
-      ],
-      bat: [
-        '幹你娘從哪裡變出來的球棒？！這算殺人未遂喔！！',
-        '嗚啊！！我腦漿快被你敲出來了啦！！急診！！叫急診！！',
-        '靠北醫院藥師配球棒是三小政策啦！！'
-      ],
-      backscratcher: [
-        '幹很煩欸！！一直叩叩叩敲我頭頂是有病喔？！',
-        '靠北你拿阿嬤的搥背棒敲我幹嘛啦！！好痛又好蠢！！',
-        '不要再敲了啦！！我頭頂腫一包了啦幹！！'
-      ],
-      alcohol: [
-        '咳咳咳！！靠北你噴酒精在我眼睛上幹嘛啦！！',
-        '幹好嗆！！我是領藥不是來做清消的啦！！'
-      ],
-      alcoholCombo: [
-        '幹好痛！！你噴酒精在我鼻血上是有病喔？！！啊——！！',
-        '啊啊啊！！傷口在燒啦！！你這叫蓄意虐待啦幹！！'
-      ],
-      stapler: [
-        '唔唔唔！！唔唔！！（嘴被釘書針封死）',
-        '唔——！！唔唔唔！！（瘋狂扯嘴角）'
-      ],
-      scanner: [
-        '幹你照三小！！眼睛快瞎了啦！！免費幫我做近視雷射喔？！',
-        '靠北紅光直接射瞳孔！！眼前白茫茫一片看不到啦！！'
-      ],
-      muted: [
-        '唔唔唔！！唔唔！！',
-        '唔——！！唔唔唔！！（嘴被釘住講不出來）',
-        '唔唔…唔！！（眼神充滿殺氣）'
-      ],
-      threat: [
-        '叫保全就叫保全啊，看他敢不敢碰我一根寒毛！',
-        '靠北你威脅我喔？我女婿認識你們立委欸你試試看！',
-        '小聲一點啦，等下我開直播大家一起評理！',
-        '講那麼狠幹嘛啦……好啦我看看還有沒有東西。',
-        '你繼續兇啊，我手機早就開始錄音了！',
-        '領健保薪水還敢嗆納稅人，你明天等著看社會新聞！'
-      ],
-      taunt: [
-        '靠北我有繳健保費欸，聽你酸我幹嘛？！',
-        '後面的人都不急你在急三小啦！',
-        '嘴這麼臭難怪只能在窗口吹冷氣撿藥！',
-        '我排兩個小時聽你講這個？！你名牌給我看清楚！',
-        '好啦好啦我動作快一點就是了，兇屁喔！',
-        '等一下投訴單我寫滿滿三張，幫你升職加薪啦！'
-      ],
-      slam: [
-        '幹嚇死我！！桌子裂掉算你的喔！',
-        '拍那麼大力手不會斷喔？發瘋啦？！',
-        '靠北心臟差點停掉，等下倒在這裡你就賠大了！',
-        '大聲我就會怕喔？！……好啦我小聲一點。',
-        '拍桌耍流氓喔？這裡有監視器啦！'
-      ],
-      blood: [
-        '幹我流血了！！不要動！！讓我自拍一張，這張夠我買台新車！！',
-        '流血了啦！！有沒有記者！！（順手把鼻血抹到衣服上看起來更慘）',
-        '靠北我剛抽完血又被你打到流血，你是要把我放血放到乾喔？！',
-        '這件衣服上禮拜才買的欸！！你年終跟這滴血一起說掰掰吧！！',
-        '血！！噴血了！！我等下直接去急診開腦震盪驗傷單！！'
       ],
       comply: [
         '好啦好啦！！都在這裡了，不要把藥丟掉啦！',
@@ -276,7 +174,6 @@
       ],
       flee: [
         '幹這家醫院藥師會打人！！我不領了！！',
-        '靠北太恐怖了，我去隔壁 B 窗排！！',
         '救命啊！！藥師發瘋啦！！',
         '我不來了！！……明天換個窗口再來。',
         '算了這包藥不要吃了，保命要緊！！'
@@ -284,30 +181,18 @@
     },
     steal: [
       '這算精神賠償，健保點值那麼爛我自己補。',
-      '剛剛罵我撿藥的，現在撿到一張卡，剛好而已。',
+      '今天撿藥還撿到一張信用卡，賺到了。',
       '放桌上都顧不好，留著也是被詐騙集團騙走，不如給我。',
       '領藥順便做公益，幫低薪藥師加個滷蛋。',
       '感謝乾爹，今天下班吃好一點。',
       '這不叫偷，這叫自費藥事服務費。'
-    ],
-    stealCash: [
-      '一百塊也好，蒼蠅腿也是肉。',
-      '一張小朋友入袋，今天值班突然沒那麼想離職了。',
-      '皮夾那麼厚少一張不會發現啦，阿彌陀佛。',
-      '這張算你剛剛嘴砲的精神撫慰金，剛剛好。',
-      '藥局薪水漲不動，只好靠窗口副業自救。'
-    ],
-    stealBlind: [
-      '趁他揉眼睛全部掃進白袍口袋，專業！',
-      '眼前一片白對吧？那桌上這些錢就先幫你保管囉。',
-      '條碼槍照完順手摸錢，這才叫一條龍服務。'
     ],
     caught: [
       '欸手縮回去喔！！你剛剛是不是在背我後面那三碼？！',
       '靠北你偷我信用卡幹嘛，我這張早就刷爆了啦！！還我！！',
       '好膽在監視器下面摸我東西？！你們醫院欠薪欠成這樣喔？！',
       '欸！！我都看到你往白袍口袋塞了！！吐出來喔幹！！',
-      '抓到了吧！！搶劫喔藥師搶病人錢喔！！'
+      '抓到了吧！！我的信用卡怎麼在你那裡？！'
     ],
     caughtCash: [
       '欸！！那張是我等下坐計程車的錢！！吐出來喔幹！！',
@@ -315,52 +200,22 @@
       '抓到了！！藥師在窗口偷抽病人現金！！快叫保全！！'
     ],
     dispute: [
-      {
-        kind: 'phone',
-        title: '📱 領藥人掏出手機開直播',
-        lines: [
-          '各位鄉親快來看！！嘴砲醫院藥師在窗口打人啦！！',
-          '我已經上網路爆料社團直播了喔，你明天直接紅！！',
-          '大家幫我截圖他名牌！！這段影片一定上今晚新聞！！',
-          '我看你這張藥師執照能撐到幾點！！'
-        ]
-      },
-      {
-        kind: 'family',
-        title: '📞 領藥人打電話撂人',
-        lines: [
-          '喂阿明！你馬上帶兩個朋友來藥局，有人在這裡欺負你老爸！',
-          '喂我女婿在市政府上班喔，你現在就把名字報上來！',
-          '老公你快過來，藥師剛剛差點把我送去急診！',
-          '喂！幫我打給議員服務處，嘴砲醫院的藥師在發瘋！'
-        ]
-      },
-      {
-        kind: 'security',
-        title: '🛡️ 保全衝過來：「窗口發生什麼事？！」',
-        lines: [
-          '保全你來得正好！！就是他！！剛剛又拿傢伙打我又摸我錢！！',
-          '大哥你看我整張臉都血！！快把他壓制起來！！',
-          '你快幫我叫警察，這個藥師根本失控了！！',
-          '我要換一個正常的藥師，不要這個瘋子！！'
-        ]
-      }
+      { kind: 'phone', title: '📱 領藥人掏出手機開直播' },
+      { kind: 'family', title: '📞 領藥人打電話撂人' },
+      { kind: 'security', title: '🛡️ 保全衝過來：「窗口發生什麼事？！」' }
     ],
     gameOver: [
-      '【快訊】嘴砲醫院爆醫暴反轉！藥師於窗口徒手放倒數名民眾，院方回應：該員平時表現良好，疑因處方量過大導致手部不自主抽動。',
-      '急診室剛打來靠北，你一個人送過去的病人比外面連環車禍還多。',
       '今天客訴單印到碳粉夾沒墨，院長算了一下，換掉你比買碳粉便宜。',
-      '民代剛剛進院長室泡茶了，院長叫你把藥師章交出來，抽屜順便清一清。',
-      '網路爆料影片破十萬轉發，院方公關已經幫你擬好離職聲明了。'
+      '院長室來電：「你的客訴單已經比今天的處方箋厚了，過來解釋一下。」'
     ],
     grade: {
       stash: ' 另外私房錢入袋，記得別讓會計室看到。',
       costHigh: '客訴差點破百，院長室茶已經泡好等你了。',
-      costMid: '病人活著走出去算你留情了，心理創傷大概還要掛三次身心科，幫醫院創造回診率。',
-      costLow: '今天下手偏輕，還算克制，病人沒躺擔架離開。',
-      chaosHigh: '今天這窗口根本急診外包部，比你值班薪水還精彩。',
-      chaosMid: '打得剛剛好，病人回家還要冰敷兩天。',
-      chaosLow: '整場一個都沒打到見血，你是不是忘記自己開的是惡搞模式？'
+      costMid: '客訴單已經能裝訂成冊，督導在問封面要印誰的照片。',
+      costLow: '今天客訴不多，督導總算能喝到熱咖啡。',
+      chaosHigh: '今天這窗加演到大家忘記自己來領藥。',
+      chaosMid: '後面那排開始問下一場幾點開演了。',
+      chaosLow: '今天這一窗走短場路線，觀眾還在等安可。'
     }
   };
 
@@ -427,10 +282,16 @@
 
   const ISSUE_META = {
     not_called: {
+      follow: {
+        slam: '再拍桌也不會跳號啦！我等就是了！',
+        threat: '保全也不能幫我叫號，我知道啦！',
+        taunt: '叫號燈我盯著啦，你先喘口氣！'
+      },
+      yield: '還沒叫到我的號碼，我等你叫。',
       label: '未到號插隊',
       weak: ['slam', 'bat', 'throw', 'rude'],
       rudePharm: [
-        '剛剛算錢斤斤計較，現在號碼這麼大看不到，突發性眼盲喔？回去等！',
+        '號碼還沒亮就衝過來，你要領藥還是搶頭香？回去等！',
         '燈號才叫到前面而已你擠來幹嘛？字不會看還是眼睛長頭頂？'
       ],
       politeResist: [
@@ -438,15 +299,21 @@
         '藥都已經包好了吧？幹嘛那麼死板，我趕時間啦！'
       ],
       rudeResist: [
-        '靠北拍桌嚇誰啦！！才差幾號而已我今天偏站這不走，有種再打我啊！！',
+        '號碼我有看啦！才差幾號而已我今天偏站這不走，有種叫到我啊！',
         '你兇三小！！我繳健保費的耶，先拿給我會少一塊肉喔？！'
       ],
       surrender: [
         '好啦幹我去旁邊等！！神經病藥局，領個藥差點沒命！！',
-        '靠北不要再打啦！！我退回去候藥區等叫號總行了吧！！'
+        '好啦好啦！我退回去候藥區等叫號總行了吧！！'
       ]
     },
     wrong_window_b: {
+      follow: {
+        slam: '桌子都快震到 B 窗了，我看見了啦！',
+        threat: '不用保全帶路，B 窗就在隔壁嘛！',
+        taunt: 'A 和 B 我分得清楚了，別再考我英文！'
+      },
+      yield: 'B 窗在隔壁對吧？',
       label: '排錯 B 窗',
       weak: ['slam', 'throw', 'bat', 'rude'],
       rudePharm: [
@@ -459,14 +326,20 @@
       ],
       rudeResist: [
         '我不去！！我腳很痠你叫我重排是把我當猴耍喔？！我今天死都不動！！',
-        '幹打我也不走啦！！你們醫院動線那麼爛怪我喔？！'
+        '我排到腿軟還要重排？！你們醫院動線那麼爛怪我喔？！'
       ],
       surrender: [
         '靠北好啦我去 B 窗！！這窗口藥師是流氓是不是！！',
-        '不要再砸了！！我現在馬上滾去隔壁 B 窗！！'
+        '好啦！我現在馬上滾去隔壁 B 窗！！'
       ]
     },
     reject_credit: {
+      follow: {
+        slam: '你再拍桌，我又會抽成信用卡啦！',
+        threat: '保全也要看我的健保卡喔？我在找了！',
+        taunt: '信用卡先收起來，健保卡到底卡在哪一層啦！'
+      },
+      yield: '信用卡我收好，先讓我翻一下健保卡啦！', done: '換健保卡了啦！',
       label: '拿信用卡裝傻',
       weak: ['throw_credit', 'threat', 'bat', 'rude'],
       rudePharm: [
@@ -479,7 +352,7 @@
       ],
       rudeResist: [
         '兇屁喔！！一張卡而已在那邊靠北靠母，我偏慢慢找看你能怎樣！！',
-      '我這張御璽卡有機場接送，你們這邊連領藥都不行？！'
+        '我這張御璽卡有機場接送，你們這邊連領藥都不行？！'
       ],
       surrender: [
         '好啦好啦，這張才是健保卡啦！剛才那張當我沒拿！',
@@ -487,6 +360,12 @@
       ]
     },
     ask_nhi: {
+      follow: {
+        slam: '桌子一震，健保卡差點掉進包包夾層！',
+        threat: '別叫保全來翻包包，健保卡我自己找！',
+        taunt: '健保卡有帶啦！快被你唸到忘記放哪了！'
+      },
+      yield: '健保卡我找，別催啦！', done: '健保卡給你！',
       label: '沒交健保卡',
       weak: ['threat', 'stapler', 'bat', 'rude'],
       rudePharm: [
@@ -499,23 +378,29 @@
       ],
       rudeResist: [
         '就說電腦裡有資料了你是在刁難三小？！沒帶健保卡就不能領喔？！',
-        '幹拍桌幹嘛啦！！我包包很亂不想翻啦，先給我藥會死喔？！'
+        '健保卡在包包最底下！我包包很亂不想翻啦，先給我藥會死喔？！'
       ],
       surrender: [
-        '好啦好啦！！健保卡在這裡！！不要再拿傢伙出來了！！',
-        '掏出來了啦！！放桌上了不要打我！！'
+        '好啦好啦！！健保卡在這裡！！卡套記得還我！！',
+        '掏出來了啦！！健保卡放桌上了啦！'
       ]
     },
     mismatch_nhi: {
+      follow: {
+        slam: '你再拍桌，兩張健保卡又要混在一起了！',
+        threat: '保全也認不得我家人啊，我自己找本人的卡！',
+        taunt: '我有看名字啦！本人的卡在另一格！'
+      },
+      yield: '我找本人的健保卡，先別瞪我！', done: '這張才是本人的卡！',
       label: '拿家人健保卡',
       weak: ['threat', 'stapler', 'bat', 'rude'],
       rudePharm: [
         '拿別人的卡冒領喔？上面三個字跟你處方箋哪裡長一樣？換本人！',
-        '全家人共用一張卡喔？本人健保卡拿出來！'
+        '你拿錯張了啦！本人健保卡拿出來！'
       ],
       politeResist: [
         '都同一家人姓都一樣，通融一下領個藥有什麼關係啦！',
-        '啊就我老婆的卡嘛，順便幫領還要帶兩張卡喔？'
+        '啊就拿到家人的卡嘛，順便幫領還要帶兩張卡喔？'
       ],
       rudeResist: [
         '靠北全家健保費都我繳的，拿這張領一下會違法喔？！少囉唆！！',
@@ -527,6 +412,12 @@
       ]
     },
     ask_missing_rx: {
+      follow: {
+        slam: '桌子拍小力點，慢箋正本會飛走！',
+        threat: '保全知道我慢箋夾哪頁嗎？等我翻啦！',
+        taunt: '慢箋正本在資料夾裡，你唸一次我就翻錯一頁！'
+      },
+      yield: '我找慢箋正本，給我兩秒！', done: '慢箋正本在這！',
       label: '偷藏慢箋',
       weak: ['threat', 'stapler', 'bat', 'rude'],
       rudePharm: [
@@ -539,14 +430,20 @@
       ],
       rudeResist: [
         '就跟你說上次不用拿出來！！你是不是故意找碴拖我時間？！',
-        '幹拍桌嚇誰啦！！慢箋我折得好好的不想拿出來啦！！'
+        '正本折到口袋裡了啦！慢箋我折得好好的不想拿出來啦！！'
       ],
       surrender: [
-        '好啦慢箋拿出來了！！給你蓋章不要再打啦！！',
+        '好啦慢箋拿出來了！！給你蓋章啦！',
         '放桌上了啦！！蓋完快點給我藥我要回家！！'
       ]
     },
     ask_refill_slip: {
+      follow: {
+        slam: '別拍啦！號碼單那麼小張，震飛了你幫我撿喔！',
+        threat: '叫保全也不能補印號碼單，我再翻一下！',
+        taunt: '號碼單一定在口袋裡，我這件外套有六個口袋！'
+      },
+      yield: '今天的號碼單我再找找！', done: '今天的號碼單給你！',
       label: '沒給本次號碼單',
       weak: ['threat', 'slam', 'bat', 'rude'],
       rudePharm: [
@@ -558,7 +455,7 @@
         '那張小紙片塞在口袋最深處啦，一定要看喔？'
       ],
       rudeResist: [
-        '幹一張破收據也要找半天，你們醫院系統這麼爛怪我喔？！',
+        '幹一張號碼單也要找半天，你們醫院系統這麼爛怪我喔？！',
         '不要催啦！！兇三小我慢慢掏不行喔？！'
       ],
       surrender: [
@@ -567,10 +464,16 @@
       ]
     },
     reconfirm_dob: {
+      follow: {
+        slam: '你拍桌那一下，我連自己的生日都忘了！',
+        threat: '叫保全來也不能替我報生日吧？',
+        taunt: '生日讓我看著卡唸，這次你先別插嘴！'
+      },
+      yield: '生日我再核對一次啦！', done: '生日我重新確認了！',
       label: '報錯生日',
       weak: ['slam', 'threat', 'bat', 'rude'],
       rudePharm: [
-        '連自己家人生日都背錯，你是來冒領還是失智提前報到？重報！',
+        '連生日都報錯，你是來冒領還是失智提前報到？重報！',
         '跟電腦對不起來啦，看清楚健保卡再講一遍！'
       ],
       politeResist: [
@@ -583,7 +486,7 @@
       ],
       surrender: [
         '靠北好啦我看一下卡…對不起是我背錯，這才是真的生日啦！！',
-        '好了啦我重新確認過了，不要再拍桌了！！'
+        '好了啦我重新確認過了，是我報錯生日啦！'
       ]
     }
   };
@@ -610,7 +513,7 @@
     '這奧客聲音好吵喔'
   ];
   const DANMAKU_VIRAL = [
-    '🔥 炎上啦！突破千人觀看！',
+    '🔥 炎上啦！聊天室刷太快了！',
     '🔥 已經轉貼到爆料社團了！',
     '🔥 院長出來面對！！',
     '🔥 這段剪起來絕對上今晚新聞！'
@@ -878,7 +781,31 @@
     });
   }
 
-  // 攔截原本對話按鈕（只在惡搞模式＋確實存在該異常時觸發纏鬥；誤指正完全放行給 game.js）
+  // 在同一次點擊的冒泡階段接續原本的補件結果，避免延後的句子蓋掉下一招。
+  const dialogueTurns = new WeakMap();
+  function onDialogueResult(ev) {
+    const turn = dialogueTurns.get(ev);
+    if (!turn) return;
+    const { patient, action, valid, rude, missingDob, cardGone } = turn;
+    if (!playable() || cur !== patient || visitKey() !== patient.key) { checkOver(); return; }
+    if (rude) pharmSay(RUDE_DLG_LABELS[action]);
+    // 正常流程已填入生日、單據種類、分窗結果。保留這些具體資訊。
+    const cards = Object.values(S().session.ownerStates).map(o => o.cardState);
+    if (missingDob) patientSay('你還沒問我生日，就知道我報錯了喔？');
+    else if (!valid && action === 'ask_nhi' && cards.includes('credit_card')) {
+      patientSay('我剛才有拿卡啊！蛤？你說那張信用卡不算喔？');
+    } else if (!valid && action === 'ask_nhi' && cards.includes('mismatch')) {
+      patientSay('健保卡有拿啊！等等，你是說上面的名字對不起來？');
+    } else if (!valid && ['reject_credit', 'mismatch_nhi'].includes(action) && cards.every(c => c === 'missing')) {
+      patientSay('我的卡還在包包裡，你隔著包包也看得出來喔？！');
+    } else if (cardGone && valid) patientSay('信用卡剛剛還在你手上欸！算了，這張才是健保卡。');
+    else if (isMutedNow()) patientSay($('bubble-patient-text').textContent);
+    if (rude && valid && !cardGone) {
+      checkDispute(false);
+      checkOver();
+    }
+  }
+
   function onDialogueCapture(ev) {
     if (mode() === 'off' || !playable()) return;
     const btn = ev.target && ev.target.closest ? ev.target.closest('.dlg-btn') : null;
@@ -887,17 +814,13 @@
     // 讓原有流程處理補件與委屈框，再用惡搞版口氣接話。
     const patient = cur;
     const valid = isActionValidNow(action);
-    if (isMutedNow() || (!valid && stance === 'rude')) {
-      queueMicrotask(() => {
-        if (!playable() || cur !== patient || visitKey() !== patient.key) return;
-        if (!valid && stance === 'rude') pharmSay(RUDE_DLG_LABELS[action] || btn.textContent);
-        if (isMutedNow() && S().session.aggrieved) patientSay('（舉起紙板）你自己看清楚再說啦！', { raw: true });
-      });
-    }
+    const missingDob = action === 'reconfirm_dob' && !Object.values(S().session.rxStates).some(rs => rs.dobAsked);
+    const cardGone = action === 'reject_credit' && !document.querySelector('#documents-layer [data-doc-type="credit_card"]');
+    dialogueTurns.set(ev, { patient, action, valid, rude: stance === 'rude', missingDob, cardGone });
     if (!valid) return;
 
     // 若已偷走信用卡，讓「這是信用卡」照常直接換健保卡（不卡關且相容既有測試）
-    if (action === 'reject_credit' && !document.querySelector('#documents-layer .doc-credit-card')) return;
+    if (cardGone) return;
 
     ensureResolveForIssue();
     const meta = ISSUE_META[action];
@@ -939,31 +862,24 @@
         checkDispute(false);
         checkOver();
       } else {
-        // 放行給 game.js 正式解決該異常，同時把泡泡換成惡質毒舌＋被嚇服回應
+        // 放行給 game.js 正式解決該異常，由 onDialogueResult 接回這次的對話。
         cur.resolve = 0;
         cur.broken = true;
         renderPersonaUI();
-        setTimeout(() => {
-          if (cur !== patient || patient.key !== visitKey()) { checkOver(); return; }
-          if (meta) {
-            pharmSay(pick(meta.rudePharm));
-            if (playable()) patientSay(action === 'wrong_window_b' ? '好啦！B 窗那張我自己收回去！' : pick(meta.surrender));
-          }
-          checkDispute(false);
-          checkOver();
-        }, 0);
       }
     }
   }
 
   // 物理／惡搞動作推進「當前異常」的因果結果
-  function applyCausalPressure(source, opts) {
-    const o = opts || {};
+  function applyCausalPressure(source, reaction = '') {
     const iss = ensureResolveForIssue();
-    if (!iss) return { issue: null, broke: false, weak: false, handledOutcome: false };
+    if (!iss) {
+      if (reaction) patientSay(reaction);
+      return { issue: null, handledOutcome: false };
+    }
     const meta = ISSUE_META[iss];
     const weak = !!(meta && meta.weak.includes(source));
-    let dmg = o.dmg || (weak ? 2 : 1);
+    let dmg = weak ? 2 : 1;
     if (source === 'throw_credit' && iss === 'reject_credit') dmg = 3; // 信用卡甩臉一擊破防！
     if (source === 'bat') dmg = 3;
     if (cur.hits >= C.bloodAfterHits) dmg = Math.max(dmg, 3); // 已經打到噴血還敢盧？直接破防
@@ -971,12 +887,13 @@
     const prev = cur.resolve;
     cur.resolve = Math.max(0, cur.resolve - dmg);
     const broke = prev > 0 && cur.resolve === 0;
-    if (weak && !o.silentBadge) {
+    if (weak) {
       const r = targetRect();
       showComboBadge(r.left + r.width / 2, r.top + 18, `💥 弱點破防（${meta.label}）！`);
     }
 
     let handledOutcome = false;
+    let reply = reaction;
     if (broke) {
       cur.broken = true;
       R.brokenCount++;
@@ -988,19 +905,20 @@
           const leavingBlood = cur.blooded;
           if (iss === 'wrong_window_b' && G().prankReturnMixedB()) {
             handledOutcome = true;
-            patientSay('好啦，B 窗這張我收回去，剩下這張 A 的拜託你！');
+            reply += 'B 窗這張我收回去，A 的拜託你！';
           } else if (G().prankScareOff()) {
             R.fled++;
             handledOutcome = true;
             showLeaving(leavingVisual, leavingBlood);
             sync();
             showBanner(`💨 ${meta.label}的領藥人被嚇跑了！`, line);
+            reply = '';
           }
         } else {
           const fixed = G().prankResolveAnomalies();
           if (fixed > 0) {
             handledOutcome = true;
-            patientSay(pick(meta.surrender));
+            reply += reaction ? meta.done : pick(meta.surrender);
             // Ambition 戰利品：原頑固值 >= 2 的愛盧／硬核奧客被物理打服，手抖掉一張現金在櫃台
             if (C.lootDropEnabled && cur.maxResolve >= 2 && !cur.droppedLoot && G().prankSpawnCash) {
               cur.droppedLoot = true;
@@ -1013,14 +931,12 @@
         }
       } else {
         // 純搞笑保留正式流程。屈服後顯示能直接處理的指正，不能假稱交件或離開。
-        patientSay(iss === 'not_called' || iss === 'wrong_window_b'
-          ? '好啦我認輸！你指一下，我到底該排哪？'
-          : '我認輸！你說要哪張，我這次一定照辦！');
+        if (!reaction) reply = '我認輸！' + meta.yield;
       }
-    } else if (cur.resolve > 0 && meta && !o.keepPatientLine) {
-      patientSay(pick(meta.rudeResist));
+    } else if (!reaction) {
+      reply = cur.broken ? meta.follow[source] : pick(meta.rudeResist);
     }
-
+    if (reply) patientSay(reply);
     renderPersonaUI();
     return { issue: iss, broke, weak, handledOutcome };
   }
@@ -1121,7 +1037,8 @@
   }
   function patientSay(text, opts) {
     const s = S();
-    const actual = (!opts || !opts.raw) && isMutedNow() ? pick(LINES.patient.muted) : fill(text);
+    const actual = (!opts || !opts.raw) && isMutedNow() && !text.startsWith('唔')
+      ? '唔唔！〔舉牌〕' + fill(text) : fill(text);
     if (s && s.session && s.session.aggrieved) {
       G().setPatientBubble(actual, true, '💢 委屈的領藥人');
       return;
@@ -1283,6 +1200,7 @@
     window.addEventListener('pointerup', onDocUp, true);
     window.addEventListener('contextmenu', onRightClickClearWeapon);
     $('dialogue-bar').addEventListener('click', onDialogueCapture, true);
+    $('dialogue-bar').addEventListener('click', onDialogueResult);
     $('edge-left').addEventListener('click', onEdgeLeftClick);
     $('edge-right').addEventListener('click', onEdgeRightClick);
     $('viewport').addEventListener('wheel', onSnapWheel, { passive: true });
@@ -1445,6 +1363,7 @@
     window.removeEventListener('pointerup', onDocUp, true);
     window.removeEventListener('contextmenu', onRightClickClearWeapon);
     if ($('dialogue-bar')) $('dialogue-bar').removeEventListener('click', onDialogueCapture, true);
+    if ($('dialogue-bar')) $('dialogue-bar').removeEventListener('click', onDialogueResult);
     restoreDlgLabels();
     if ($('edge-left')) $('edge-left').removeEventListener('click', onEdgeLeftClick);
     if ($('edge-right')) $('edge-right').removeEventListener('click', onEdgeRightClick);
@@ -2026,7 +1945,7 @@
       } else if (d.stage === 'arrived' && now - d.lastTick >= C.familyTickMs) {
         d.lastTick = now;
         addComplaint(C.familyTickComplaint);
-        patientSay('我姪子都來了啦！！今天沒跪下來道歉你別想下班！！');
+        spawnDanmaku('阿明：我還在這裡等你道歉喔！', 'viral');
         checkOver();
       }
     } else if (d.kind === 'phone') {
@@ -2060,7 +1979,6 @@
         R.disputesCountered++;
         sfx('playSuccess');
         showBanner('📵 斷法成功！手機被你打飛！', '病人：「幹我手機飛出去了！！喂？喂？！沒訊號了啦！！」');
-        patientSay('幹我手機飛出去了！！我姪子還沒聽到我在幾號窗啦！！');
         return true;
       }
     } else if (d.kind === 'phone') {
@@ -2070,7 +1988,6 @@
         R.disputesCountered++;
         sfx('playSuccess');
         showBanner('📵 直播訊號中斷！', actionKind === 'scanner' ? '條碼雷射精準燒出黑點，直播強制斷線！' : '手機被你砸飛，爆料直播強制下線！');
-        patientSay(actionKind === 'scanner' ? '幹我剛買的手機鏡頭被你雷射燒壞了啦！！' : '幹我手機摔裂了啦！！直播斷線了！！');
         return true;
       } else if (d.viral && !isSteal && isCost()) {
         addComplaint(C.phoneViralPenalty);
@@ -2080,9 +1997,10 @@
     } else if (d.kind === 'security') {
       // 保全盯場期間當面揮武器／打人／偷竊被抓包
       addComplaint(C.securityWitnessPenalty);
-      const r = targetRect();
-      showComboBadge(r.left + r.width / 2, r.top + 36, isCost() ? `📯 保全目擊 +${C.securityWitnessPenalty} 客訴` : '📯 保全目擊，當場吹哨！');
-      showBanner('📯 保全吹哨抓包！', '保全大哥：「喂！！當著我的面還敢亂來？這筆我直接報上去！」');
+      const penalty = isCost() ? `（客訴 +${C.securityWitnessPenalty}）` : '';
+      showBanner('📯 保全吹哨抓包！' + penalty, isSteal
+        ? '保全：「你那隻手！從白袍口袋拿出來！」'
+        : '保全：「喂！當著我的面還敢亂來？！」');
     }
     return false;
   }
@@ -2122,10 +2040,12 @@
       clearLiveDispute('defeat');
       showBanner('💥 連烙來的家屬一起物理放倒！', '練過的姪子：「靠北這藥師比我還會打…阿伯你保重我先閃了…」');
       pharmSay('還有誰要叫？一起叫過來我順便幫你們團購急診掛號。');
+      patientSay('阿明都跑了，團購算誰的啦？！');
       checkOver();
     } else {
       if (npc) anim(npc, [{ transform: 'translateX(0)' }, { transform: 'translateX(18px) rotate(8deg)' }, { transform: 'translateX(0)' }], { duration: 240 });
       renderDisputeHud();
+      pharmSay('阿明，插隊也要先抽號碼牌！');
       patientSay('幹你連我姪子都敢打？！阿明快扁他啊！！');
     }
   }
@@ -2177,7 +2097,10 @@
       }
     }
     showBanner(`💸 塞 NT$ ${C.bribeCost} 買通保全！${isCost() ? `（客訴 -${C.bribeRelief}）` : ''}`, outcome);
-    pharmSay('保全大哥辛苦了，這點茶水費拿去買飲料喔。');
+    if (playable() && cur.key === visitKey()) {
+      pharmSay('保全大哥辛苦了，這點茶水費拿去買飲料喔。');
+      patientSay(d.kind === 'family' ? '一杯飲料就把我姪子架走了？！' : '保全大哥，你喝誰的飲料就聽誰的喔？');
+    }
   }
 
   function renderStory() {
@@ -2200,7 +2123,7 @@
     return { patient: cur, live: cur.activeDispute, issue: activeIssue(), broken: cur.broken };
   }
 
-  function finishMove(before, act, prop) {
+  function finishMove(before, act) {
     if (cur !== before.patient || !playable() || cur.key !== visitKey()) return;
     const s = cur.story;
     // 新事件剛開場、剛斷法都保留自己的演出，不讓同一擊把劇情跑兩遍。
@@ -2211,9 +2134,8 @@
       return;
     }
     const result = Story.play(s, act, {
-      live: cur.activeDispute, persona: cur.persona, threshold: C.crowdBeats, prop
+      live: cur.activeDispute, threshold: C.crowdBeats
     });
-    const keepReply = before.issue && (!before.broken || before.issue !== activeIssue());
     if (result.award) {
       const tip = s.mix ? C.mixTip : C.crowdTip;
       clearLiveDispute('crowd');
@@ -2231,15 +2153,15 @@
       triggerDispute(result.next, true);
     } else if (result.drop && C.lootDropEnabled && !cur.storyDrop && !$('documents-layer').querySelector('.doc-banknote')) {
       cur.storyDrop = !!G().prankSpawnCash(C.crowdTip);
-      if (cur.storyDrop) R.lootDrops++;
+      if (cur.storyDrop) {
+        R.lootDrops++;
+        s.caption = '一拍，皮夾彈開！';
+      }
     } else if (result.chant) {
       spawnDanmaku('後排：再來！再來！', 'pro-pharm');
       addNotoriety(1);
     }
-    if (!keepReply && !result.award && !result.next) {
-      if (result.line) patientSay(result.line);
-      else if (before.broken && before.issue && Story.actNames[act]) patientSay('我已經認輸了！你說缺哪一樣？');
-    }
+    // 起鬨用接招欄、彈幕和橫幅。對話框保留這次玩家動作的回應。
     renderStory();
   }
 
@@ -2266,8 +2188,7 @@
     R.over = true;
     hideBanner();
     updateChip();
-    const talk = R.taunts + R.slams;
-    const reason = `${pick(LINES.gameOver)}（這輪你砸了 ${R.throws} 次、打／用武器 ${R.punches} 次、威脅 ${R.threats} 次、嗆聲 ${talk} 次、嚇跑 ${R.fled} 位、偷卡 ${R.steals} 張、偷現金 ${R.stealCash} 張，鬧出 ${R.disputes} 起糾紛。）`;
+    const reason = `${pick(LINES.gameOver)}（這輪你砸了 ${R.throws} 次、打／用武器 ${R.punches} 次、威脅 ${R.threats} 次、嗆聲 ${R.taunts} 次、拍桌 ${R.slams} 次、嚇跑 ${R.fled} 位、偷卡 ${R.steals} 張、偷現金 ${R.stealCash} 張，鬧出 ${R.disputes} 起糾紛。）`;
     G().prankGameOver(reason);
     setGameoverStamp('客訴爆表 — 院長約談');
   }
@@ -2317,12 +2238,11 @@
     return firstBlood;
   }
 
-  function hitLine(kind, firstBlood) {
-    if (firstBlood) return pick(LINES.patient.blood);
-    return pick(kind === 'punch' ? LINES.patient.punch : LINES.patient.throw);
+  function hitLine(line, firstBlood) {
+    return firstBlood ? line + '我流血了啦！' : line;
   }
 
-  // 砸中（支援道具盤＋櫃台雜物／鈔票／信用卡＋因果推進）
+  // 一次出手只取一次回應，屈服或補件結果接在同一句後面。
   function onThrowHit(clutterKind, prop) {
     sync();
     if (!playable()) return;
@@ -2330,18 +2250,13 @@
     R.throws++;
     sfx('playPaper', 0.16);
     const firstBlood = registerHit('throw');
-    if (clutterKind && LINES.pharm.throwClutter[clutterKind]) {
-      pharmSay(pick(LINES.pharm.throwClutter[clutterKind]));
-    }
-    const pLine = firstBlood
-      ? pick(LINES.patient.blood)
-      : (clutterKind && LINES.patient.throwClutter[clutterKind] ? pick(LINES.patient.throwClutter[clutterKind]) : pick(LINES.patient.throw));
-    patientSay(pLine);
+    const [prompt, response] = pick(clutterKind ? LINES.pharm.throwClutter[clutterKind] : LINES.pharm.exchanges[prop]);
+    pharmSay(prompt);
     const hadDispute = !!cur.activeDispute;
     checkDispute(isCost() && firstBlood);
     if (hadDispute) checkDisputeActionReaction('throw', false);
     const src = clutterKind === 'credit_card' ? 'throw_credit' : 'throw';
-    const causal = applyCausalPressure(src, { keepPatientLine: firstBlood || !!clutterKind });
+    const causal = applyCausalPressure(src, hitLine(response, firstBlood));
     // 若未到號／B 窗已被打穿但在 applyCausalPressure 前還沒清掉，保持嚇跑行為一致
     if (isCost() && !causal.handledOutcome && cur.resolve === 0) {
       const line = fill(pick(LINES.patient.flee));
@@ -2354,7 +2269,7 @@
         showBanner('💨 領藥人被嚇跑了', line);
       }
     }
-    finishMove(move, 'throw', prop);
+    finishMove(move, 'throw');
     checkOver();
   }
 
@@ -2384,16 +2299,19 @@
     R.punches++;
     R.weaponHits[selectedWeapon] = (R.weaponHits[selectedWeapon] || 0) + 1;
 
+    const exchange = selectedWeapon === 'alcohol' && cur.blooded ? 'alcoholCombo' : selectedWeapon;
+    const [prompt, response] = pick(LINES.pharm.weapon[exchange]);
+    pharmSay(prompt);
+    let reaction = response;
     if (selectedWeapon === 'bat') {
       swingBat(tx, ty, side);
       spawnImpactRing(tx, ty, '#ff564a');
       shakeScreen(2.1);
       sfx('playStamp');
       sfx('playError');
-      pharmSay(pick(LINES.pharm.weapon.bat));
       const firstBlood = registerHit('punch', { hitPower: C.batHitPower, complaintGain: C.bat, angerGain: 2, dir: knockDir });
       showComboBadge(tx, ty, '⚾ 全壘打重擊！');
-      patientSay(firstBlood ? pick(LINES.patient.blood) : pick(LINES.patient.bat));
+      reaction = hitLine(response, firstBlood);
       checkDispute(isCost() && firstBlood);
     } else if (selectedWeapon === 'backscratcher') {
       bonkBackscratcher(tx, ty);
@@ -2402,7 +2320,6 @@
       sfx('playStamp');
       sfx('playClick');
       const mutedCombo = isMutedNow();
-      pharmSay(pick(LINES.pharm.weapon.backscratcher));
       const firstBlood = registerHit('punch', { hitPower: 1, complaintGain: C.backscratcher, angerGain: C.backscratcherAnger, dir: knockDir });
       if (mutedCombo) {
         R.combos++;
@@ -2410,7 +2327,7 @@
       } else if (comboCount >= 3) {
         showComboBadge(tx, ty, `🪵 叩叩連敲 x${comboCount}!`);
       }
-      patientSay(firstBlood ? pick(LINES.patient.blood) : pick(LINES.patient.backscratcher));
+      reaction = hitLine(response, firstBlood);
       checkDispute(isCost() && firstBlood);
     } else if (selectedWeapon === 'alcohol') {
       const bleedCombo = cur.blooded;
@@ -2420,18 +2337,14 @@
         R.combos++;
         shakeScreen(1.4);
         sfx('playError');
-        pharmSay(pick(LINES.pharm.weapon.alcoholCombo));
         registerHit('punch', { hitPower: 1, complaintGain: C.alcohol + C.alcoholCombo, angerGain: 2, dir: knockDir, noBlood: true });
         showComboBadge(tx, ty, '🧴 專業消毒 Combo！');
         const cheer = isCost() && !cur.comboCheered;
         if (cheer) addComplaint(-C.firstComboRelief);
         cur.comboCheered = true;
         showBanner('🧴 專業消毒 Combo！', cheer ? `整排笑翻，連署撤回 ${C.firstComboRelief} 點客訴！` : '後面那排開始幫你配音了！');
-        patientSay(pick(LINES.patient.alcoholCombo));
       } else {
-        pharmSay(pick(LINES.pharm.weapon.alcohol));
         registerHit('punch', { hitPower: 0, complaintGain: C.alcohol, angerGain: 1, dir: knockDir, noBlood: true });
-        patientSay(pick(LINES.patient.alcohol));
       }
       checkDispute(false);
     } else if (selectedWeapon === 'stapler') {
@@ -2440,10 +2353,8 @@
       shakeScreen(0.9);
       sfx('playStamp');
       cur.muteUntil = prankNow() + C.stapleMuteMs;
-      pharmSay(pick(LINES.pharm.weapon.stapler));
       const firstBlood = registerHit('punch', { hitPower: 1, complaintGain: C.stapler, angerGain: 2, dir: knockDir });
       showComboBadge(tx, ty, '📎 物理靜音 5s！');
-      patientSay(pick(LINES.patient.stapler), { raw: true });
       syncStatusTags();
       checkDispute(isCost() && firstBlood);
     } else if (selectedWeapon === 'scanner') {
@@ -2451,10 +2362,8 @@
       spawnImpactRing(tx, ty, '#ff2b2b');
       sfx('playBeep');
       cur.blindUntil = prankNow() + C.laserBlindMs;
-      pharmSay(pick(LINES.pharm.weapon.scanner));
       registerHit('punch', { hitPower: 0, complaintGain: C.scanner, angerGain: 1, dir: knockDir, noBlood: true });
       showBanner('⚠ 刷取失敗：此人查無腦部資料', '病人正在揉眼睛，暫時看不到你的動作！');
-      patientSay(pick(LINES.patient.scanner));
       syncStatusTags();
       checkDispute(false);
     } else {
@@ -2465,14 +2374,14 @@
       sfx('playError');
       const firstBlood = registerHit('punch', { dir: knockDir });
       if (comboCount >= 2) showComboBadge(tx, ty, `👊 COMBO x${comboCount}!`);
-      patientSay(hitLine('punch', firstBlood));
+      reaction = hitLine(response, firstBlood);
       checkDispute(isCost() && firstBlood);
     }
 
     // 任何武器攻擊都會針對「當前異常」推進因果纏鬥（打穿臉皮直接交卡／轟走），並觸發糾紛反制／目擊判定
     if (playable()) {
       if (hadDispute) checkDisputeActionReaction(selectedWeapon, false);
-      applyCausalPressure(selectedWeapon, { keepPatientLine: true });
+      applyCausalPressure(selectedWeapon, reaction);
       if (C.lootDropEnabled && selectedWeapon === 'scanner' && move.patient === cur && move.issue === 'reject_credit'
           && isCost() && !cur.droppedLoot && !$('documents-layer').querySelector('.doc-credit-card, .doc-banknote')) {
         cur.droppedLoot = !!G().prankSpawnCash(C.crowdTip);
@@ -2494,7 +2403,33 @@
     cur.anger += C.angerPerAction;
     const iss = activeIssue();
     const meta = iss ? ISSUE_META[iss] : null;
-    pharmSay(meta && (act === 'slam' || act === 'taunt') ? pick(meta.rudePharm) : pick(LINES.pharm[act]));
+    const s = cur.story;
+    const afterStream = act === 'taunt' && !cur.activeDispute && s.finish === 'act' && !s.beat;
+    const guardHere = cur.activeDispute?.kind === 'security';
+    let prompt, response;
+    if (meta) {
+      const lead = act === 'slam' ? '（砰！）' : act === 'threat'
+        ? (guardHere ? '保全大哥，你評評理！' : '再盧我叫保全喔！') : '';
+      prompt = lead + pick(meta.rudePharm);
+      if (act === 'threat') response = cur.broken ? meta.follow.threat : pick(meta.rudeResist);
+    } else if (guardHere && act === 'threat') {
+      prompt = '保全大哥，這位要跟你單獨聊聊！';
+      response = '他都站在這裡了，我還能躲到哪去啦？';
+    } else if (!cur.activeDispute && !s.lastEvent && !s.actions && act === 'taunt') {
+      prompt = '領藥附贈一段脫口秀，第一排要不要加價？';
+      response = {
+        cooperative: '我只帶了領藥的錢，可以坐最後一排嗎？',
+        stubborn: '我都排到第一個了還要加價？你先講一段我聽聽。',
+        karen: '第一排還敢收錢？後面的，幫我錄起來！'
+      }[cur.persona];
+    } else {
+      [prompt, response] = pick(LINES.pharm.exchanges[act]);
+    }
+    if (afterStream && (!iss || cur.broken)) {
+      prompt = '下播了齁？剛剛那個笑容是給鏡頭的。';
+      response = '鏡頭一關你就變臉！誰手機還有電？借我！';
+    }
+    pharmSay(prompt);
     if (act === 'threat') {
       R.threats++;
       sfx('playClick');
@@ -2512,24 +2447,22 @@
           applyCausalPressure('threat');
         } else {
           addComplaint(C.threatNothingToFix);
-          patientSay(pick(LINES.patient.threat));
+          patientSay(response);
         }
       } else {
-        patientSay(pick(LINES.patient.threat));
+        patientSay(response);
       }
     } else if (act === 'slam') {
       R.slams++;
       shakeScreen(1.15);
       sfx('playStamp');
       addComplaint(C.taunt);
-      const causal = applyCausalPressure('slam');
-      if (!causal.issue) patientSay(pick(LINES.patient.slam));
+      applyCausalPressure('slam', response);
     } else {
       R.taunts++;
       sfx('playClick');
       addComplaint(C.taunt);
-      const causal = applyCausalPressure('taunt');
-      if (!causal.issue) patientSay(pick(LINES.patient.taunt));
+      applyCausalPressure('taunt', response);
     }
     if (cur !== move.patient || visitKey() !== cur.key) { checkOver(); return; }
     if (cur.anger > 0) setAngry();
@@ -2764,6 +2697,7 @@
       setAngry();
       sfx('playError');
       shakeAvatar(false);
+      pharmSay(isCash ? '這張鈔票自己往我口袋跑的啦！' : '這張信用卡自己滑進來的啦！');
       patientSay(pick(isCash ? LINES.caughtCash : LINES.caught));
       const wasSec = !!(cur.activeDispute && cur.activeDispute.kind === 'security');
       if (!cur.activeDispute && (!cur.disputed || C.liveDisputes)) triggerDispute(null, cur.disputed);
@@ -2786,14 +2720,16 @@
       if (wasBlind) {
         R.combos++;
         showBanner('😎 趁瞎行竊 Combo！', `病人揉眼睛完全沒看到，順手幹走 NT$ ${amt.toLocaleString('en-US')}！`);
-        pharmSay(pick(LINES.stealBlind));
+        pharmSay(isCash ? '趁他還在揉眼睛，這張鈔票我先收了。' : '這張信用卡先到白袍口袋避避光。');
+        patientSay('等一下！眼前還是白的，剛剛什麼東西滑過去了？');
         if (cur.activeDispute?.kind === 'security') {
           spawnDanmaku('保全：我看到了。這次算你手快！', 'pro-pharm');
           cur.story.caption = '保全默默把頭轉開';
           renderStory();
         }
       } else {
-        pharmSay(pick(isCash ? LINES.stealCash : LINES.steal));
+        pharmSay(isCash ? '這張 ' + denom + ' 塊先進我的白袍基金。' : pick(LINES.steal));
+        patientSay('（低頭翻包包，完全沒注意到那隻手。）', { raw: true });
         if (cur.activeDispute && cur.activeDispute.kind === 'security') {
           checkDisputeActionReaction('steal', true);
           checkOver();
@@ -2853,6 +2789,7 @@
       if (farRightMiss) {
         launchFlyingVisual(clone, ev.clientX, ev.clientY, { width: w, height: h, vx: vel.vx, mode: 'glassMiss' });
         sfx('playStamp');
+        pharmSay('（咚！）玻璃先幫你簽收了。');
         patientSay(pick(LINES.patient.glassMiss));
         return;
       }
@@ -2878,6 +2815,9 @@
       dom.remove();
       sfx('playShakeDrop');
       launchFlyingVisual(clone, ev.clientX, ev.clientY, { width: w, height: h, vx: vel.vx, vy: vel.vy, mode: 'sideways' });
+      const paper = { blood_slip: '抽血單', med_receipt: '繳費收據', reg_ticket: '舊號碼牌' }[kind];
+      pharmSay(paper + '靠邊，櫃台清場！');
+      patientSay('欸！我的' + paper + '飛到隔壁窗口了啦！');
     }
   }
   function s_clearDrag() { S().draggingDoc = null; }
@@ -3528,7 +3468,7 @@
       ['濺血病人', `${R.bloodPatients} 位`],
       ...(isCost() ? [['嚇跑', `${R.fled} 位`]] : []),
       ['威脅', `${R.threats} 次`],
-      ['嗆聲', `${R.taunts + R.slams} 次`],
+      ['嗆聲／拍桌', `${R.taunts}／${R.slams} 次`],
       ['糾紛', `${R.disputes} 次`],
       ['偷卡', `${R.steals} 張`],
       ...(R.stealCash > 0 ? [['偷現金', `${R.stealCash} 張`]] : []),
