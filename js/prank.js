@@ -2674,20 +2674,26 @@
     updateChip();
   }
 
+  const DANMAKU_LANES = [10, 48, 86, 124, 162];
+  let danmakuLaneIdx = 0;
+
   function spawnDanmaku(text, cls) {
     const layer = $('prank-danmaku-layer');
     if (!layer) return;
     const d = document.createElement('div');
     d.className = 'prank-danmaku' + (cls ? ' ' + cls : '');
     d.textContent = fill(text);
-    d.style.top = `${rnd(8, 170).toFixed(0)}px`;
+    d.style.top = `${DANMAKU_LANES[danmakuLaneIdx % DANMAKU_LANES.length]}px`;
+    danmakuLaneIdx = (danmakuLaneIdx + 1) % DANMAKU_LANES.length;
     layer.appendChild(d);
-    const dist = window.innerWidth + 460;
+    const dist = window.innerWidth + Math.max(d.offsetWidth + 80, 420);
+    // 依像素速度換算秒數（約 165~205 px/s），1366 與 1920 螢幕都能輕鬆看清全文
+    const duration = Math.round((dist / rnd(165, 205)) * 1000);
     const a = anim(d, [
       { transform: 'translateX(0)' },
       { transform: `translateX(${-dist}px)` }
-    ], { duration: rnd(3800, 5600), easing: 'linear' });
-    if (a) a.onfinish = () => d.remove(); else setTimeout(() => d.remove(), 5000);
+    ], { duration, easing: 'linear' });
+    if (a) a.onfinish = () => d.remove(); else setTimeout(() => d.remove(), duration);
   }
 
   function flyPhoneAway() {
@@ -2865,7 +2871,7 @@
         d.viral = true;
         spawnDanmaku(pick(DANMAKU_VIRAL), 'viral');
       }
-      if (now - d.lastDanmaku >= 1100) {
+      if (now - d.lastDanmaku >= 1500) {
         d.lastDanmaku = now;
         spawnDanmaku(d.viral && Math.random() < 0.4 ? pick(DANMAKU_VIRAL) : pick(DANMAKU_NORMAL), d.viral ? 'viral' : '');
       }
@@ -2973,7 +2979,7 @@
     addComplaint(-C.phoneActRelief);
     sfx('playSuccess');
     for (let i = 0; i < 4; i++) {
-      queueEventCue(i * 260, () => spawnDanmaku(pick(DANMAKU_PRO_PHARM), 'pro-pharm'));
+      queueEventCue(i * 480, () => spawnDanmaku(pick(DANMAKU_PRO_PHARM), 'pro-pharm'));
     }
     const [actPharm, actPat] = pick(LINES.actInnocent);
     pharmSay(actPharm);
