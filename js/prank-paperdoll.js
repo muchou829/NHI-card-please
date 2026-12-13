@@ -47,13 +47,14 @@
   };
 
   // 13 款台灣醫院場景跨角色配件（對應 3 個槽位：head / face / neck）
-  // 每個配件可設定 motives / personas / elderly / gender 權重，讓外觀成為性格線索
+  // 使用 only / exclude 嚴格過濾不合理組合（例如男性不戴髮捲／阿嬤遮陽帽、長輩不戴公司識別證、已有掛胸眼鏡或金項鍊不重疊）
   const ACCESSORIES = [
     // Head / 頭頂・額頭（5 款）
     {
       id: 'temple-cap', slot: 'head', anchor: 'hat', label: '宮廟進香帽',
       src: 'img/faces/acc/acc-head-temple-cap.png',
-      motives: ['pride'], personas: ['karen', 'stubborn'], elderly: true
+      motives: ['pride'], personas: ['karen', 'stubborn'], elderly: true,
+      exclude: ['f-adult']
     },
     {
       id: 'helmet', slot: 'head', anchor: 'helmet', label: '沒脫安全帽',
@@ -63,12 +64,14 @@
     {
       id: 'sunhat', slot: 'head', anchor: 'sunhat', label: '防曬遮陽帽',
       src: 'img/faces/acc/acc-head-sunhat.png',
-      motives: ['rules', 'pride'], elderly: true, gender: 'F'
+      motives: ['rules', 'pride'], elderly: true, gender: 'F',
+      only: ['f-elder', 'f-adult']
     },
     {
       id: 'curlers', slot: 'head', anchor: 'curlers', label: '美髮院髮捲',
       src: 'img/faces/acc/acc-head-curlers.png',
-      motives: ['rush'], personas: ['stubborn', 'karen'], gender: 'F'
+      motives: ['rush'], personas: ['stubborn', 'karen'], gender: 'F',
+      only: ['f-elder', 'f-adult']
     },
     {
       id: 'cooling-patch', slot: 'head', anchor: 'forehead', label: '額頭退熱貼',
@@ -80,7 +83,8 @@
     {
       id: 'glasses', slot: 'face', anchor: 'eyes', label: '細金框眼鏡',
       src: 'img/faces/acc/acc-face-glasses.png',
-      motives: ['rules'], personas: ['cooperative', 'stubborn']
+      motives: ['rules'], personas: ['cooperative', 'stubborn'],
+      exclude: ['f-elder', 'alien', 'gangster']
     },
     {
       id: 'shades', slot: 'face', anchor: 'eyes', label: '復古茶墨鏡',
@@ -95,29 +99,33 @@
     {
       id: 'salonpas', slot: 'face', anchor: 'cheek', label: '酸痛貼布',
       src: 'img/faces/acc/acc-face-salonpas.png',
-      motives: ['rules'], elderly: true
+      motives: ['rules'], elderly: true,
+      exclude: ['cat', 'alien']
     },
     // Neck / 頸部・胸前（4 款）
     {
       id: 'badge', slot: 'neck', anchor: 'pendant', label: '公司識別證',
       src: 'img/faces/acc/acc-neck-badge.png',
-      motives: ['rush', 'rules'], elderly: false
+      motives: ['rush', 'rules'], elderly: false,
+      only: ['m-adult', 'f-adult', 'ghost', 'alien']
     },
     {
       id: 'jade', slot: 'neck', anchor: 'pendant', label: '紅繩玉珮',
       src: 'img/faces/acc/acc-neck-jade.png',
       motives: ['pride'], elderly: true,
-      exclude: ['gangster']
+      exclude: ['gangster', 'f-elder']
     },
     {
       id: 'fan', slot: 'neck', anchor: 'pendant', label: '頸掛小風扇',
       src: 'img/faces/acc/acc-neck-fan.png',
-      motives: ['rush', 'pride'], personas: ['karen', 'stubborn']
+      motives: ['rush', 'pride'], personas: ['karen', 'stubborn'],
+      exclude: ['f-elder']
     },
     {
       id: 'scarf', slot: 'neck', anchor: 'scarf', label: '格子小方巾',
       src: 'img/faces/acc/acc-neck-scarf.png',
-      motives: ['pride', 'rules']
+      motives: ['pride', 'rules'],
+      only: ['f-elder', 'm-elder', 'f-adult', 'ghost']
     }
   ];
 
@@ -266,6 +274,13 @@
     return Math.max(0.15, w);
   }
 
+  function isAllowed(acc, code) {
+    if (!acc || !code) return false;
+    if (acc.only && !acc.only.includes(code)) return false;
+    if (acc.exclude && acc.exclude.includes(code)) return false;
+    return true;
+  }
+
   function roll(code, ctx = {}) {
     if (!code || !CHAR_ANCHORS[code]) return { outfitIdx: 0, accs: [] };
     const outfitIdx = drawOutfitIdx(code);
@@ -278,7 +293,7 @@
     } else {
       count = rollN < 0.12 ? 0 : (rollN < 0.48 ? 1 : 2);
     }
-    const eligible = ACCESSORIES.filter((a) => !(a.exclude && a.exclude.includes(code)));
+    const eligible = ACCESSORIES.filter((a) => isAllowed(a, code));
     const usedSlots = new Set();
     const chosen = [];
     for (let i = 0; i < count; i++) {
@@ -310,8 +325,7 @@
     const raw = Array.isArray(look.accs) ? look.accs : [];
     raw.forEach((id) => {
       const acc = ACC_MAP[id];
-      if (!acc) return;
-      if (acc.exclude && acc.exclude.includes(code)) return;
+      if (!isAllowed(acc, code)) return;
       if (usedSlots.has(acc.slot)) return;
       usedSlots.add(acc.slot);
       accs.push(acc.id);
