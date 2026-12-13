@@ -911,6 +911,7 @@
     AudioFX.playPaper(0.09);
     setPharmacistBubble('');
     renderVisitAtWindow();
+    if (state.prankMode !== 'off') global.PharmacyPrank?.onWindowReady?.();
     spawnCounterDocuments();
     renderHISMonitor();
     renderDeskBags();
@@ -1327,13 +1328,17 @@
         patientName: targetRx.name,
         wrongDob: targetRx.wrongDob.spoken
       });
-      setPatientBubble(wrongLine, keepGiant, speaker);
+      if (!global.PharmacyPrank?.saySpecial?.('birthday', targetRx.wrongDob.spoken)) {
+        setPatientBubble(wrongLine, keepGiant, speaker);
+      }
     } else {
       const okLine = Dlg.getSuccessResponse('ask_birthday', {
         patientName: targetRx.name,
         dob: targetRx.dob.spoken
       });
-      setPatientBubble(okLine, keepGiant, speaker);
+      if (!global.PharmacyPrank?.saySpecial?.('birthday', targetRx.dob.spoken)) {
+        setPatientBubble(okLine, keepGiant, speaker);
+      }
     }
 
     if (!matchedRs || matchedRs.dispensed) {
@@ -2558,7 +2563,7 @@
               true,
               `✓ 正確引導 B 窗口病人 — ${labels} ${firstActiveRx.name}`,
               `+${POINTS_PER_CORRECT} 分`,
-              Dlg.getSuccessResponse('wrong_window_b')
+              global.PharmacyPrank?.specialText?.('wrong_window_b') || Dlg.getSuccessResponse('wrong_window_b')
             );
             state.logs.push({
               ok: true,
@@ -2989,11 +2994,9 @@
         // Stage 4 Rule 4: 5% Stacked Hidden Trap -> NO PENALTY, stays at window with GIANT ANNOYING COMPLAINT BUBBLE!
         s.aggrieved = true;
         AudioFX.playError();
-        setPatientBubble(
-          Dlg.getFailResponse('hidden_stacked_rx_complain'),
-          true,
-          '💢 還沒領完藥的領藥人'
-        );
+        if (!global.PharmacyPrank?.saySpecial?.('pending')) {
+          setPatientBubble(Dlg.getFailResponse('hidden_stacked_rx_complain'), true, '💢 還沒領完藥的領藥人');
+        }
         renderDeskBags();
         renderDeskToggles();
         renderStepLEDs();

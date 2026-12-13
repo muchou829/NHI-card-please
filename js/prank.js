@@ -70,6 +70,8 @@
     bobaRelief: 30,          // 請喝飲料倒扣客訴
     bobaMinComplaint: 30,    // 客訴達多少且私房錢夠才亮請喝飲料按鈕
     specialCharRate: 0.36,   // 惡搞模式特殊角色（外星人／橘貓／8+9／爆肝鬼）出現機率
+    ghostOvertime: 200,      // 爆肝鬼首次連續打卡的加班費
+    catCash: 100,            // 橘貓首次被拍桌會撥出一張鈔票
     // 惡搞模式換成虛構院名（長的先換）
     branding: [
       ['臺大醫院總院', '嘴砲醫院總院'],
@@ -574,6 +576,11 @@
   const SPECIAL_CHARS = [
     {
       code: 'alien',
+      goal: '採樣', helper: '地球聯絡員', habit: 'phone', backup: 'security',
+      hint: '換一招，讓飛碟收齊兩種樣本開直播',
+      birthday: '換算成地球曆是', mixed: 'B 窗的航線我自己飛，A 窗的留這裡！',
+      pending: '地球人，底下還有一張！你只掃到表面那層！',
+      sweep: '被你送進隔壁的軌道了！', missing: '還沒掃我的出生星曆，你怎麼知道我報錯？',
       badge: '👽 火星來客',
       speaker: '👽 外星領藥人',
       fallback: true,
@@ -583,14 +590,18 @@
         hit: 'img/faces/alien-hit.png'
       },
       openings: [
-        '地球健保真的有夠便宜，我專程開飛碟從火星下來拿三個月慢箋。',
-        '地球藥師你好，請問普拿疼對觸角發炎有效嗎？',
-        '我們母星沒有排隊這種落後制度，你直接把藥傳送進我肚子。',
-        '這張健保卡是跟地球阿伯借的啦，反正你們人類長得都一樣。'
+        '母艦叫我採集兩種地球人的怪行。你先來一種？',
+        '觸角有訊號了！地球藥師，表演兩招讓我傳回火星。',
+        '飛碟停紅線。地球人的發藥儀式，能不能快轉？'
       ]
     },
     {
       code: 'cat',
+      goal: '護食', helper: '鏟屎官', habit: 'family', backup: 'phone',
+      hint: '拍桌驚動貓掌，撥出罐罐錢',
+      birthday: '喵，罐頭密碼就是生日，', mixed: '喵，B 窗那張叼走，A 窗這張不准碰掉！',
+      pending: '喵！爪子底下還壓一張，你就要趕本喵走？',
+      sweep: '被你撥走了？撥東西明明是我的工作！', missing: '喵？你連生日都沒問就說我報錯？',
       badge: '🐱 臭臉橘貓',
       speaker: '🐱 橘貓領藥人',
       fallback: true,
@@ -608,6 +619,11 @@
     },
     {
       code: 'gangster',
+      goal: '拚排場', helper: '兄弟', habit: 'family', backup: 'phone',
+      hint: '開嘴砲就打電話烙阿明',
+      birthday: '這天我兄弟每年都幫我慶生，', mixed: 'B 窗那張我自己喬，A 窗的你先辦啦！',
+      pending: '欸，底下還有一張，你當這張是貼紙喔？',
+      sweep: '被你甩去隔壁，叫我兄弟去撿喔？', missing: '生日問都沒問就說我唬爛，安怎？',
       badge: '🕶️ 8+9 飆仔',
       speaker: '🕶️ 8+9 領藥人',
       fallback: true,
@@ -618,13 +634,18 @@
       },
       openings: [
         '跨三小？我大哥在樓下抽菸，你發藥動作卡緊欸！',
-        '兄弟，我昨天騎勁戰犁田而已，止痛藥多包兩顆不要那麼小氣！',
+        '我跟阿明講好了，這窗敢嗆我，一通電話他就到。',
         '安怎？看我穿花襯衫叼牙籤就以為我沒繳健保費喔？',
         '我朋友阿明就在外面顧車，你不要跟我大小聲蛤！'
       ]
     },
     {
       code: 'ghost',
+      goal: '拚下班', helper: '加班同事', habit: 'security', backup: 'family',
+      hint: '連用同一招兩次，刷退消氣、領加班費',
+      birthday: '我報出生日期喔，別填到忌日那格。', mixed: 'B 窗那張我帶走，A 窗這張拜託這班結掉。',
+      pending: '底下還壓一張沒結案，我連投胎都要加班喔？',
+      sweep: '飛去隔壁了，跨部門還要再跑一張簽呈…', missing: '你還沒問生日，就先退我件？陰間都沒這麼扯。',
       badge: '👻 爆肝鬼魂',
       speaker: '👻 爆肝鬼魂',
       fallback: true,
@@ -634,10 +655,10 @@
         hit: 'img/faces/ghost-hit.png'
       },
       openings: [
-        '我昨天加班過勞走的…但慢箋還沒領完不能去投胎…',
-        '別嚇到，我只是血壓歸零而已，醫生說降血脂藥還是要乖乖吃。',
+        '我加班加到往生，還差一張下班卡沒刷。',
+        '一聲上班，一聲下班。拜託，剛剛那個聲音讓我聽兩遍。',
         '額頭這張符別幫我撕掉，撕掉我就會開始加班幫你重整藥籃…',
-        '陰間沒有健保，我趁頭七還沒到趕快回來把三個月的藥領一領。'
+        '主管說做到死就能走。你看，現在還在等他簽核。'
       ]
     }
   ];
@@ -1360,6 +1381,23 @@
   const Story = global.PharmacyStory;
   let R = freshRun();
   let cur = freshPatient(null);
+  const specialLines = () => cur.specialFace && global.PharmacySpecialLines[cur.specialFace.code];
+  const specialEvents = () => cur.specialFace && global.PharmacySpecialEvents[cur.specialFace.code];
+  function specialIssue(action, result) {
+    return specialEvents()?.issues[action]?.[result];
+  }
+  // 一般發藥流程決定報出的實際生日、單據種類與交件狀態，特殊訪客只換說法。
+  function specialText(key, value = '') {
+    if (mode() === 'off' || cur.key !== visitKey() || !cur.specialFace) return '';
+    if (key === 'birthday') return cur.specialFace.birthday + value + '。';
+    if (key === 'pending') return cur.specialFace.pending;
+    return specialIssue(key, 'done');
+  }
+  function saySpecial(key, value) {
+    const line = specialText(key, value);
+    if (line) patientSay(line);
+    return !!line;
+  }
   let selectedWeapon = 'fist';
   let stance = 'polite'; // 'polite'（客氣） | 'rude'（惡質）
   let notoriety = 0;     // 窗口殺氣（跨訪客群眾傳染 0..5）
@@ -1385,7 +1423,8 @@
       persona: 'cooperative', profile: null, resolve: 0, maxResolve: 0,
       broken: false, droppedLoot: false, intimidated: false, emboldened: false,
       activeDispute: null, story: Story.fresh(), issueKey: null, comboCheered: false, storyDrop: false,
-      specialFace: null, specialBaseKey: '', specialForced: false
+      specialFace: null, specialBaseKey: '', specialForced: false,
+      signature: { used: false, first: '' }
     };
   }
 
@@ -1497,8 +1536,9 @@
     const notoHtml = notoriety >= C.notorietyIntimidateAt ? `<span class="prank-notoriety-tag">🔥 殺氣 ${notoriety}</span>` : '';
     const stateLabel = cur.broken ? '🏳️ 已屈服' : (cur.intimidated ? '😨 嚇到發抖' : meta.label);
     const p = cur.profile;
-    const characterLabel = p ? `${stateLabel}・${MOTIVES[p.motive].label}` : stateLabel;
-    const details = p ? `平常會${HELP[p.habit].label}，最受不了${TRIGGERS[p.trigger]}。` : '';
+    const characterLabel = p ? `${stateLabel}・${cur.specialFace?.goal || MOTIVES[p.motive].label}` : stateLabel;
+    const details = cur.specialFace ? cur.specialFace.hint + (cur.signature.used ? '（已發動）' : '')
+      : p ? `平常會${HELP[p.habit].label}，最受不了${TRIGGERS[p.trigger]}。` : '';
     for (const btn of document.querySelectorAll('#dialogue-bar .dlg-btn')) {
       btn.classList.toggle('prank-ready', !!iss && cur.broken && btn.dataset.action === iss);
     }
@@ -1555,7 +1595,14 @@
     if (rude) pharmSay(RUDE_DLG_LABELS[action]);
     // 正常流程已填入生日、單據種類、分窗結果。保留這些具體資訊。
     const cards = Object.values(S().session.ownerStates).map(o => o.cardState);
-    if (missingDob) patientSay('你還沒問我生日，就知道我報錯了喔？');
+    if (cur.specialFace && specialEvents().issues[action]) {
+      let reply = specialIssue(action, valid ? 'done' : 'wrong');
+      if (missingDob) reply = cur.specialFace.missing;
+      else if (cardGone && valid) reply = specialLines().extras.cardGone;
+      else if (valid && action === 'wrong_window_b') reply = cur.specialFace.mixed;
+      else if (turn.detail) reply += turn.detail + '。';
+      patientSay(reply);
+    } else if (missingDob) patientSay('你還沒問我生日，就知道我報錯了喔？');
     else if (!valid && action === 'ask_nhi' && cards.includes('credit_card')) {
       patientSay('我剛才有拿卡啊！蛤？你說那張信用卡不算喔？');
     } else if (!valid && action === 'ask_nhi' && cards.includes('mismatch')) {
@@ -1580,7 +1627,16 @@
     const valid = isActionValidNow(action);
     const missingDob = action === 'reconfirm_dob' && !Object.values(S().session.rxStates).some(rs => rs.dobAsked);
     const cardGone = action === 'reject_credit' && !document.querySelector('#documents-layer [data-doc-type="credit_card"]');
-    dialogueTurns.set(ev, { patient, action, valid, rude: stance === 'rude', missingDob, cardGone });
+    let detail = '';
+    if (cur.specialFace && action === 'reconfirm_dob' && !missingDob) {
+      const asked = Object.values(S().session.rxStates).filter(rs => rs.dobAsked);
+      const sample = asked.find(rs => rs.rx.wrongBirthdayFirst && !rs.dobReconfirmed) || asked[0];
+      detail = sample.rx.dob.spoken;
+    } else if (cur.specialFace && action === 'ask_refill_slip' && valid) {
+      const slips = G().getActiveRxStates().filter(rs => rs.rx.isRefill23 && rs.refillSlipState === 'need_ask');
+      detail = slips.map(rs => rs.rx.refillSlip.kind === 'refill_ticket' ? '號碼牌' : '收據').join('、');
+    }
+    dialogueTurns.set(ev, { patient, action, valid, rude: stance === 'rude', missingDob, cardGone, detail });
     if (!valid) return;
 
     // 若已偷走信用卡，讓「這是信用卡」照常直接換健保卡（不卡關且相容既有測試）
@@ -1598,7 +1654,7 @@
         sfx('playClick');
         pharmSay(`不好意思，麻煩配合一下（${origDlgText.get(btn) || btn.textContent}）。`);
         const aside = cur.resolve === cur.maxResolve - 1 ? MOTIVES[cur.profile.motive].aside : '';
-        patientSay(meta ? pick(meta.politeResist) + aside : '等一下啦急什麼！');
+        patientSay(specialIssue(action, 'resist') || (meta ? pick(meta.politeResist) + aside : '等一下啦急什麼！'));
         renderPersonaUI();
         showComboBadge(ev.clientX || 480, ev.clientY || 220, '😒 還在盧…（再催或按 Tab 切惡質）');
       } else {
@@ -1621,7 +1677,7 @@
         sfx('playError');
         shakeAvatar(false);
         pharmSay(meta ? pick(meta.rudePharm) : '快點配合不要拖時間！');
-        patientSay(meta ? pick(meta.rudeResist) : '靠北你兇屁喔！！');
+        patientSay(specialIssue(action, 'resist') || (meta ? pick(meta.rudeResist) : '靠北你兇屁喔！！'));
         renderPersonaUI();
         showComboBadge(ev.clientX || 480, ev.clientY || 220, '😈 惡質壓制 -2！奧客反嗆！');
         checkDispute(false);
@@ -1665,12 +1721,12 @@
       addNotoriety(cur.maxResolve >= 2 ? 2 : 1);
       if (isCost()) {
         if (iss === 'not_called' || iss === 'wrong_window_b') {
-          const line = fill(pick(meta.surrender));
+          const line = fill(specialIssue(iss, 'done') || pick(meta.surrender));
           const leavingVisual = S().currentVisit ? S().currentVisit.visual : null;
           const leavingBlood = cur.blooded;
           if (iss === 'wrong_window_b' && G().prankReturnMixedB()) {
             handledOutcome = true;
-            reply += 'B 窗這張我收回去，A 的拜託你！';
+            reply += cur.specialFace?.mixed || 'B 窗這張我收回去，A 的拜託你！';
           } else if (G().prankScareOff()) {
             R.fled++;
             handledOutcome = true;
@@ -1683,7 +1739,7 @@
           const fixed = G().prankResolveAnomalies();
           if (fixed > 0) {
             handledOutcome = true;
-            reply += reaction ? meta.done : pick(meta.surrender);
+            reply += specialIssue(iss, 'done') || (reaction ? meta.done : pick(meta.surrender));
             // Ambition 戰利品：原頑固值 >= 2 的愛盧／硬核奧客被物理打服，手抖掉一張現金在櫃台
             if (C.lootDropEnabled && cur.maxResolve >= 2 && !cur.droppedLoot && G().prankSpawnCash) {
               cur.droppedLoot = true;
@@ -1696,8 +1752,11 @@
         }
       } else {
         // 純搞笑保留正式流程。屈服後顯示能直接處理的指正，不能假稱交件或離開。
-        if (!reaction) reply = '我認輸！' + pickOne(meta.yield);
+        if (cur.specialFace) reply += specialIssue(iss, 'yield');
+        else if (!reaction) reply = '我認輸！' + pickOne(meta.yield);
       }
+    } else if (cur.specialFace && !cur.broken && Story.actNames[source]) {
+      reply += specialIssue(iss, 'resist');
     } else if (!reaction) {
       reply = cur.broken ? pickOne(meta.follow[source]) : pick(meta.rudeResist);
     }
@@ -1764,14 +1823,14 @@
         document.querySelectorAll('.prank-up-leaving').forEach(node => node.remove());
         rollPersonaForPatient();
         rollSpecialCharForPatient();
-        const spOpen = cur.specialFace ? pick(cur.specialFace.openings) : '';
-        const opening = R.echo || spOpen || (cur.intimidated ? pick(INTIMIDATED_OPENS)
+        const opening = R.echo || (cur.intimidated ? pick(INTIMIDATED_OPENS)
           : cur.emboldened && activeIssue() ? pick(EMBOLDENED_OPENS)
           : Story.character.opening(cur.profile, cur.persona, pick));
         R.echo = '';
         const bubble = $('bubble-patient-text').textContent;
-        if (opening) queueEventCue(140, () => {
-          if (!cur.story.actions && !cur.anger && !cur.activeDispute && !$('bubble-pharmacist-text').textContent
+        if (cur.specialFace) patientSay(pick(cur.specialFace.openings));
+        else if (opening) queueEventCue(140, () => {
+          if (!cur.specialFace && !cur.story.actions && !cur.anger && !cur.activeDispute && !$('bubble-pharmacist-text').textContent
             && $('bubble-patient-text').textContent === bubble) patientSay(opening);
         });
       }
@@ -1847,11 +1906,12 @@
     const actual = (!opts || !opts.raw) && isMutedNow() && !text.startsWith('唔')
       ? '唔唔！〔舉牌〕' + fill(text) : fill(text);
     const isReply = (Date.now() - lastPharmSayWall) <= 280;
+    const baseSpeaker = cur.specialFace ? cur.specialFace.speaker : '領藥人';
+    const who = baseSpeaker.replace(/^[^\u4e00-\u9fffA-Za-z0-9]+/, '');
     if (s && s.session && s.session.aggrieved) {
-      G().setPatientBubble(actual, true, '💢 委屈的領藥人');
+      G().setPatientBubble(actual, true, '💢 委屈的' + who);
     } else {
-      const baseSpeaker = cur.specialFace ? cur.specialFace.speaker : '領藥人';
-      const label = isMutedNow() ? '🤐 被釘嘴的領藥人' : (cur.hits > 0 || cur.anger > 0 ? '💢 氣炸的' + baseSpeaker.replace(/^[^\u4e00-\u9fffA-Za-z0-9]+/, '') : baseSpeaker);
+      const label = isMutedNow() ? '🤐 被釘嘴的' + who : (looksAngry() ? '💢 氣炸的' + who : baseSpeaker);
       G().setPatientBubble(actual, false, label);
     }
     if (isReply) {
@@ -2670,7 +2730,7 @@
     }
 
     const now = prankNow();
-    const key = `${d.kind}:${d.stage}:${isCost()}`;
+    const key = `${d.kind}:${d.stage}:${isCost()}:${cur.specialFace?.code || ''}`;
     const enabled = playable();
     // Keep action nodes alive across the 250ms refresh and pointerdown/up.
     if (disputeHudKey === key) {
@@ -2694,6 +2754,8 @@
     const canBribe = R.stash >= C.bribeCost;
 
     if (d.kind === 'family') {
+      const helper = cur.specialFace?.helper || '家屬';
+      const role = cur.specialFace ? helper + '阿明' : '練過的姪子';
       if (d.stage === 'dialing') {
         const sec = Math.max(1, Math.ceil((d.endAt - now) / 1000));
         hud.innerHTML =
@@ -2703,18 +2765,18 @@
         npc.innerHTML = '';
       } else {
         hud.innerHTML =
-          `<div class="prank-dh-top"><span class="prank-dh-badge">🚨 家屬殺到現場</span><span>體力 ${d.hp}/2</span></div>` +
-          `<div class="prank-dh-desc">${isCost() ? '練過的姪子堵在窗口雙倍嘴砲，每 4 秒狂加客訴！' : '練過的姪子堵在窗口雙倍嘴砲，連他一起放倒！'}</div>` +
+          `<div class="prank-dh-top"><span class="prank-dh-badge">🚨 ${helper}殺到現場</span><span>體力 ${d.hp}/2</span></div>` +
+          `<div class="prank-dh-desc">${role}堵在窗口雙倍嘴砲，${isCost() ? '每 4 秒狂加客訴！' : '連他一起放倒！'}</div>` +
           '<div class="prank-dh-actions">' +
-          '<button id="prank-dh-fight" type="button" class="prank-dh-btn btn-fight">⚾ 連家屬一起放倒</button>' +
-          `<button id="prank-dh-bribe" type="button" class="prank-dh-btn"${canBribe ? '' : ' disabled'}>💸 塞 $${C.bribeCost} 請保全架走家屬</button>` +
+          '<button id="prank-dh-fight" type="button" class="prank-dh-btn btn-fight">⚾ 連阿明一起放倒</button>' +
+          `<button id="prank-dh-bribe" type="button" class="prank-dh-btn"${canBribe ? '' : ' disabled'}>💸 塞 $${C.bribeCost} 請保全架走阿明</button>` +
           '</div>';
         const fb = $('prank-dh-fight');
         if (fb) fb.addEventListener('click', hitFamilyNpc);
         const bb = $('prank-dh-bribe');
         if (bb) bb.addEventListener('click', bribeSecurity);
         npc.className = 'prank-npc-box show';
-        npc.innerHTML = `<div class="prank-npc-portrait"></div><div class="prank-npc-tag">💪 烙來的姪子</div><div class="prank-npc-hp">點我開扁 (${d.hp}/2)</div>`;
+        npc.innerHTML = `<div class="prank-npc-portrait"></div><div class="prank-npc-tag">💪 ${cur.specialFace ? role : '烙來的姪子'}</div><div class="prank-npc-hp">點我開扁 (${d.hp}/2)</div>`;
         mountNpcPortrait(npc.querySelector('.prank-npc-portrait'), 'family', FAMILY_NPC_SVG);
       }
     } else if (d.kind === 'phone') {
@@ -2762,7 +2824,7 @@
         }
         sfx('playError');
         shakeScreen(1.4);
-        showBanner('🚨 烙來的家屬殺到窗口了！', '阿明：「就是你這個數藥的在欺負{myKin}？！」');
+        showBanner(`🚨 烙來的${cur.specialFace?.helper || '家屬'}殺到窗口了！`, '阿明：「就是你這個數藥的在欺負{myKin}？！」');
         renderPersonaUI();
       } else if (d.stage === 'arrived' && now - d.lastTick >= C.familyTickMs) {
         d.lastTick = now;
@@ -2800,7 +2862,7 @@
         clearLiveDispute('interrupt');
         R.disputesCountered++;
         sfx('playSuccess');
-        showBanner('📵 斷法成功！手機被你打飛！', pick(LINES.familyInterrupt));
+        showBanner('📵 斷法成功！手機被你打飛！', specialEvents()?.events.interruptCall || pick(LINES.familyInterrupt));
         return true;
       }
     } else if (d.kind === 'phone') {
@@ -2861,16 +2923,16 @@
       }
       clearLiveDispute('defeat');
       const [pharmLine, patLine, npcLine] = pick(LINES.familyDefeat);
-      showBanner('💥 連烙來的家屬一起物理放倒！', npcLine);
+      showBanner(`💥 連烙來的${cur.specialFace?.helper || '家屬'}一起物理放倒！`, npcLine);
       pharmSay(pharmLine);
-      patientSay(patLine);
+      patientSay(specialEvents()?.events.familyDefeat || patLine);
       checkOver();
     } else {
       if (npc) anim(npc, [{ transform: 'translateX(0)' }, { transform: 'translateX(18px) rotate(8deg)' }, { transform: 'translateX(0)' }], { duration: 240 });
       renderDisputeHud();
       const [pharmLine, patLine] = pick(LINES.familyHit);
       pharmSay(pharmLine);
-      patientSay(patLine);
+      patientSay(specialEvents()?.events.familyHit || patLine);
     }
   }
 
@@ -2888,7 +2950,7 @@
     }
     const [actPharm, actPat] = pick(LINES.actInnocent);
     pharmSay(actPharm);
-    patientSay(actPat);
+    patientSay(specialEvents()?.events.actInnocent || actPat);
     showBanner(`🎭 裝無辜反轉輿論成功！${isCost() ? `（客訴 -${C.phoneActRelief}）` : ''}`, '網友一面倒力挺藥師，奧客公審翻車氣到關播！');
   }
 
@@ -2902,7 +2964,8 @@
     updateStash();
     clearLiveDispute('bribe');
     sfx('playSuccess');
-    let outcome = d.kind === 'family' ? '保全收下茶水費，把練過的姪子架出窗口：「家屬去外面等，病人留下領藥！」' : '保全收下茶水費，轉身接管排隊：「後面不要擠！這位病人留在窗口配合領藥。」';
+    const helper = cur.specialFace?.helper || '練過的姪子';
+    let outcome = d.kind === 'family' ? `保全收下茶水費，把${helper}阿明架出窗口：「阿明去外面等，這位留下領藥！」` : '保全收下茶水費，轉身接管排隊：「後面不要擠！這位病人留在窗口配合領藥。」';
     if (isCost()) {
       const iss = activeIssue();
       if (iss === 'not_called' || iss === 'wrong_window_b') {
@@ -2924,8 +2987,8 @@
     showBanner(`💸 塞 NT$ ${C.bribeCost} 買通保全！${isCost() ? `（客訴 -${C.bribeRelief}）` : ''}`, outcome);
     if (playable() && cur.key === visitKey()) {
       const [bPharm, bPat] = pick(LINES.bribeTalk[d.kind === 'family' ? 'family' : 'security']);
-      pharmSay(bPharm);
-      patientSay(bPat);
+      pharmSay(cur.specialFace && d.kind === 'family' ? '保全大哥，飲料錢在這，阿明麻煩你帶走！' : bPharm);
+      patientSay(specialEvents()?.events[d.kind === 'family' ? 'bribeFamily' : 'bribeSecurity'] || bPat);
     }
   }
 
@@ -2949,7 +3012,50 @@
     return { patient: cur, live: cur.activeDispute, issue: activeIssue(), broken: cur.broken };
   }
 
-  function finishMove(before, act) {
+  // 每次到訪至多觸發一次。只算真的成立的操作，不蓋掉進行中的反制或離場。
+  function signatureMove(action) {
+    const role = cur.specialFace;
+    const sig = cur.signature;
+    if (!role || sig.used || cur.disputed) return;
+    const s = cur.story;
+    if (role.code === 'alien') {
+      if (!sig.first || action === sig.first) {
+        sig.first = action;
+        s.caption = '👽 採樣 1/2，換一招傳回火星';
+        return;
+      }
+      triggerDispute('phone');
+      s.caption = '👽 採樣完成，母艦連線中';
+    } else if (role.code === 'cat') {
+      if (action !== 'slam' || !C.lootDropEnabled || !G().prankSpawnCash(C.catCash)) return;
+      cur.storyDrop = true;
+      R.lootDrops++;
+      s.caption = `🐾 貓掌撥出 $${C.catCash} 罐罐錢`;
+    } else if (role.code === 'gangster') {
+      if (action !== 'taunt') return;
+      triggerDispute('family');
+      s.caption = '🕶️ 一句就烙人，正在撥給阿明';
+    } else if (role.code === 'ghost') {
+      if (sig.first !== action) {
+        sig.first = action;
+        s.caption = '👻 上班卡已刷，同一招刷下班';
+        s.cue = Story.actNames[action] ? action : '';
+        return;
+      }
+      cur.anger = 0;
+      $('patient-avatar-wrap').classList.remove('prank-angry');
+      R.stash += C.ghostOvertime;
+      R.tips += C.ghostOvertime;
+      updateStash();
+      bouncePocket();
+      refreshFace();
+      s.caption = `👻 刷退消氣，加班費 +$${C.ghostOvertime}`;
+    } else return;
+    sig.used = true;
+    renderPersonaUI();
+  }
+
+  function finishMove(before, act, action = act) {
     if (cur !== before.patient || !playable() || cur.key !== visitKey()) return;
     const s = cur.story;
     // 新事件剛開場、剛斷法都保留自己的演出，不讓同一擊把劇情跑兩遍。
@@ -2962,6 +3068,11 @@
     const result = Story.play(s, act, {
       live: cur.activeDispute, threshold: C.crowdBeats
     });
+    if (!before.live && cur.specialFace && !cur.disputed) {
+      signatureMove(action);
+      checkDispute(false);
+      if (cur.disputed) { renderStory(); return; }
+    }
     if (result.award) {
       const tip = s.mix ? C.mixTip : C.crowdTip;
       clearLiveDispute('crowd');
@@ -3000,19 +3111,28 @@
     if (!forceKind && encore && wanted === cur.story.lastEvent) {
       wanted = [p.habit, MOTIVES[p.motive].help, 'security', 'family'].find(kind => kind !== wanted);
     }
+    if (cur.specialFace && !forceKind) {
+      wanted = p.strikes >= C.triggerLimit ? cur.specialFace.backup : cur.specialFace.habit;
+      if (encore && wanted === cur.story.lastEvent) {
+        wanted = wanted === cur.specialFace.habit ? cur.specialFace.backup : cur.specialFace.habit;
+      }
+    }
     const ev = LINES.dispute.find(e => e.kind === wanted) || pick(LINES.dispute);
-    const line = cause === 'steal' ? HELP[ev.kind].stolen
+    const line = cur.specialFace ? (cause === 'steal' ? specialLines().extras.stolen : '') + pick(specialLines().disputes[ev.kind])
+      : cause === 'steal' ? HELP[ev.kind].stolen
       : encore ? pick(LINES.disputeEncore)
       : forceKind ? pick(LINES.disputeOpen[ev.kind])
       : Story.character.escalation(p, ev.kind, pick);
-    showBanner(ev.title, isMutedNow() && (!encore || cause === 'steal') ? '〔舉牌〕' + line : line);
+    const title = cur.specialFace ? ev.title.replace('領藥人', cur.specialFace.badge).replace('打電話撂人', '打給' + cur.specialFace.helper + '阿明') : ev.title;
+    showBanner(title, isMutedNow() && (cur.specialFace || !encore || cause === 'steal') ? '〔舉牌〕' + line : line);
     sfx('playError');
     if (!encore) addComplaint(C.dispute);
     startLiveDispute(ev.kind);
   }
 
-  function checkDispute(force) {
-    if (cur.disputed) return;
+  function checkDispute(force, inMove = false) {
+    // 特殊訪客先結算本招，避免普通怒氣門檻搶走打卡或採樣；有代價首次見血仍優先。
+    if (cur.disputed || (inMove && cur.specialFace && !force)) return;
     if (force || cur.anger >= C.angerDisputeAt) triggerDispute();
   }
 
@@ -3074,6 +3194,7 @@
 
   function hitLine(line, firstBlood) {
     if (!firstBlood) return line;
+    if (cur.specialFace) return line + specialLines().extras.bleed;
     const protest = {
       rush: '我流鼻血了，這樣怎麼上車啦！',
       pride: '流鼻血了啦，後面那排不准拍！',
@@ -3090,16 +3211,17 @@
     R.throws++;
     sfx('playPaper', 0.16);
     const firstBlood = registerHit('throw');
-    const [prompt, response] = pick(clutterKind ? LINES.pharm.throwClutter[clutterKind] : LINES.pharm.exchanges[prop]);
+    const [prompt, response] = pick(specialLines()?.actions[clutterKind || prop] ||
+      (clutterKind ? LINES.pharm.throwClutter[clutterKind] : LINES.pharm.exchanges[prop]));
     pharmSay(prompt);
     const hadDispute = !!cur.activeDispute;
-    checkDispute(isCost() && firstBlood);
+    checkDispute(isCost() && firstBlood, true);
     if (hadDispute) checkDisputeActionReaction('throw', false);
     const src = clutterKind === 'credit_card' ? 'throw_credit' : 'throw';
     const causal = applyCausalPressure(src, hitLine(response, firstBlood));
     // 若未到號／B 窗已被打穿但在 applyCausalPressure 前還沒清掉，保持嚇跑行為一致
     if (isCost() && !causal.handledOutcome && cur.resolve === 0) {
-      const line = fill(pick(LINES.patient.flee));
+      const line = fill(specialLines()?.extras.flee || pick(LINES.patient.flee));
       const leavingVisual = S().currentVisit ? S().currentVisit.visual : null;
       const leavingBlood = cur.blooded;
       if (G().prankScareOff()) {
@@ -3109,7 +3231,7 @@
         showBanner('💨 領藥人被嚇跑了', line);
       }
     }
-    finishMove(move, 'throw');
+    finishMove(move, 'throw', clutterKind || prop);
     checkOver();
   }
 
@@ -3140,7 +3262,7 @@
     R.weaponHits[selectedWeapon] = (R.weaponHits[selectedWeapon] || 0) + 1;
 
     const exchange = selectedWeapon === 'alcohol' && cur.blooded ? 'alcoholCombo' : selectedWeapon;
-    const [prompt, response] = pick(LINES.pharm.weapon[exchange]);
+    const [prompt, response] = pick(specialLines()?.actions[exchange] || LINES.pharm.weapon[exchange]);
     pharmSay(prompt);
     let reaction = response;
     if (selectedWeapon === 'bat') {
@@ -3152,7 +3274,7 @@
       const firstBlood = registerHit('punch', { hitPower: C.batHitPower, complaintGain: C.bat, angerGain: 2, dir: knockDir });
       showComboBadge(tx, ty, '⚾ 全壘打重擊！');
       reaction = hitLine(response, firstBlood);
-      checkDispute(isCost() && firstBlood);
+      checkDispute(isCost() && firstBlood, true);
     } else if (selectedWeapon === 'backscratcher') {
       bonkBackscratcher(tx, ty);
       spawnImpactRing(tx, ty, '#ffcf56');
@@ -3168,7 +3290,7 @@
         showComboBadge(tx, ty, `🪵 叩叩連敲 x${comboCount}!`);
       }
       reaction = hitLine(response, firstBlood);
-      checkDispute(isCost() && firstBlood);
+      checkDispute(isCost() && firstBlood, true);
     } else if (selectedWeapon === 'alcohol') {
       const bleedCombo = cur.blooded;
       sprayAlcoholFx(tx, ty, bleedCombo);
@@ -3186,7 +3308,7 @@
       } else {
         registerHit('punch', { hitPower: 0, complaintGain: C.alcohol, angerGain: 1, dir: knockDir, noBlood: true });
       }
-      checkDispute(false);
+      checkDispute(false, true);
     } else if (selectedWeapon === 'stapler') {
       clampStaplerFx(tx, ty);
       spawnImpactRing(tx, ty, '#c99eff');
@@ -3196,7 +3318,7 @@
       const firstBlood = registerHit('punch', { hitPower: 1, complaintGain: C.stapler, angerGain: 2, dir: knockDir });
       showComboBadge(tx, ty, '📎 物理靜音 5s！');
       syncStatusTags();
-      checkDispute(isCost() && firstBlood);
+      checkDispute(isCost() && firstBlood, true);
     } else if (selectedWeapon === 'scanner') {
       fireLaserFx(tx, ty);
       spawnImpactRing(tx, ty, '#ff2b2b');
@@ -3205,7 +3327,7 @@
       registerHit('punch', { hitPower: 0, complaintGain: C.scanner, angerGain: 1, dir: knockDir, noBlood: true });
       showBanner('⚠ 刷取失敗：此人查無腦部資料', '病人正在揉眼睛，暫時看不到你的動作！');
       syncStatusTags();
-      checkDispute(false);
+      checkDispute(false, true);
     } else {
       // 徒手快拳左右勾拳
       flyFist(tx, ty, side);
@@ -3215,7 +3337,7 @@
       const firstBlood = registerHit('punch', { dir: knockDir });
       if (comboCount >= 2) showComboBadge(tx, ty, `👊 COMBO x${comboCount}!`);
       reaction = hitLine(response, firstBlood);
-      checkDispute(isCost() && firstBlood);
+      checkDispute(isCost() && firstBlood, true);
     }
 
     // 任何武器攻擊都會針對「當前異常」推進因果纏鬥（打穿臉皮直接交卡／轟走），並觸發糾紛反制／目擊判定
@@ -3251,7 +3373,27 @@
     if (sensitive) p.strikes++;
     const repeated = s.last === act;
     let prompt, response;
-    if (meta) {
+    if (cur.specialFace) {
+      const bank = specialLines();
+      const events = specialEvents().events;
+      [prompt, response] = pick((repeated && bank.repeats[act]) || bank.actions[act]);
+      if (guardHere && act === 'threat') {
+        prompt = '保全就在這，乾脆請他一起評評理！';
+        response = events.guardHere;
+      } else if (afterStream) {
+        prompt = '鏡頭關了齁？剛才那個微笑是給觀眾的。';
+        response = events.afterStream;
+      } else if (!cur.activeDispute && !s.beat && act === 'taunt') {
+        if (s.lastEvent === 'family') {
+          prompt = '阿明咧？不是說好要幫你出頭？';
+          response = events[{ interrupt: 'callStopped', defeat: 'retreated', bribe: 'bribedAway', crowd: 'joinedCrowd' }[s.finish]];
+        } else if (s.lastEvent === 'security' && s.finish === 'timeout') {
+          prompt = '保全巡完了，現在輪到你聽我講了。';
+          response = events.guardAway;
+        }
+      }
+      if (meta) prompt += '（' + meta.label + '）';
+    } else if (meta) {
       const lead = act === 'slam' ? '（砰！）' : act === 'threat'
         ? (guardHere ? '保全大哥，你評評理！' : '再盧我叫保全喔！') : '';
       prompt = lead + pick(meta.rudePharm);
@@ -3274,11 +3416,11 @@
     } else {
       [prompt, response] = pick(LINES.pharm.exchanges[act]);
     }
-    if (afterStream && (!iss || cur.broken)) {
+    if (!cur.specialFace && afterStream && (!iss || cur.broken)) {
       [prompt, response] = pick(LINES.afterStream);
     }
     // 先警告、再放話。正式補件、退場與進行中的事件保留原本的回應。
-    if (!iss && !cur.disputed && cur.anger < C.angerDisputeAt) {
+    if (!cur.specialFace && !iss && !cur.disputed && cur.anger < C.angerDisputeAt) {
       if (sensitive && p.strikes === 1) response += Story.character.warning(p);
       else if (cur.anger + C.angerPerAction >= C.angerDisputeAt &&
         (p.strikes >= C.triggerLimit || p.strikes + 1 < C.triggerLimit)) response += HELP[preferredHelp(p)].hint;
@@ -3296,15 +3438,15 @@
           cur.resolve = 0;
           cur.broken = true;
           R.brokenCount++;
-          patientSay(meta ? pick(meta.surrender) : pick(LINES.patient.comply));
+          patientSay(specialIssue(iss, 'done') || (meta ? pick(meta.surrender) : pick(LINES.patient.comply)));
         } else if (routing) {
-          applyCausalPressure('threat');
+          applyCausalPressure('threat', cur.specialFace ? response : '');
         } else {
           addComplaint(C.threatNothingToFix);
           patientSay(response);
         }
       } else {
-        patientSay(response);
+        patientSay(cur.specialFace && iss && !cur.broken ? response + specialIssue(iss, 'resist') : response);
       }
     } else if (act === 'slam') {
       R.slams++;
@@ -3321,7 +3463,7 @@
     if (cur !== move.patient || visitKey() !== cur.key) { checkOver(); return; }
     if (cur.anger > 0) setAngry();
     renderPersonaUI();
-    checkDispute(false);
+    checkDispute(false, true);
     finishMove(move, act);
     checkOver();
   }
@@ -3552,7 +3694,7 @@
       sfx('playError');
       shakeAvatar(false);
       pharmSay(isCash ? '這張鈔票自己往我口袋跑的啦！' : '這張信用卡自己滑進來的啦！');
-      patientSay(pick(isCash ? LINES.caughtCash : LINES.caught));
+      patientSay(specialLines()?.extras[isCash ? 'caughtCash' : 'caughtCard'] || pick(isCash ? LINES.caughtCash : LINES.caught));
       const wasSec = !!(cur.activeDispute && cur.activeDispute.kind === 'security');
       if (!cur.activeDispute && (!cur.disputed || C.liveDisputes)) triggerDispute(null, cur.disputed, 'steal');
       else if (cur.activeDispute?.kind === 'phone') spawnDanmaku('聊天室：剛才那隻手！倒帶！', 'viral');
@@ -3560,7 +3702,7 @@
         if (cur.activeDispute.stage === 'arrived') {
           showBanner('阿明當場抓包！', '阿明：「{kin}，看好你的東西！藥師，手伸出來！」');
         } else {
-          showBanner('阿明聽到了！', '領藥人：「阿明，擴音還開著！這藥師在摸我的東西！」');
+          showBanner('阿明聽到了！', specialLines()?.extras.dialCaught || '領藥人：「阿明，擴音還開著！這藥師在摸我的東西！」');
         }
       }
       addComplaint(C.stealCaught);
@@ -3582,7 +3724,7 @@
         showBanner('😎 趁瞎行竊 Combo！', `病人揉眼睛完全沒看到，順手幹走 NT$ ${amt.toLocaleString('en-US')}！`);
         const [sbPharm, sbPat] = pick(LINES.stealBlind);
         pharmSay(sbPharm);
-        patientSay(sbPat);
+        patientSay(specialLines()?.extras.blind || sbPat);
         if (cur.activeDispute?.kind === 'security') {
           spawnDanmaku('保全：我看到了。這次算你手快！', 'pro-pharm');
           cur.story.caption = '保全默默把頭轉開';
@@ -3590,7 +3732,7 @@
         }
       } else {
         pharmSay(isCash ? pick(LINES.stealCash).replace('{denom}', String(denom)) : pick(LINES.steal));
-        patientSay(pick(LINES.stealUnnoticed), { raw: true });
+        patientSay(specialLines()?.extras.unnoticed || pick(LINES.stealUnnoticed), { raw: true });
         if (cur.activeDispute && cur.activeDispute.kind === 'security') {
           checkDisputeActionReaction('steal', true);
           checkOver();
@@ -3651,7 +3793,7 @@
         launchFlyingVisual(clone, ev.clientX, ev.clientY, { width: w, height: h, vx: vel.vx, mode: 'glassMiss' });
         sfx('playStamp');
         pharmSay('（咚！）玻璃先幫你簽收了。');
-        patientSay(pick(LINES.patient.glassMiss));
+        patientSay(specialLines()?.extras.glassMiss || pick(LINES.patient.glassMiss));
         return;
       }
       // 跨視角聯動：自動抬頭進大臉特寫，東西從下方飛起直接砸爆大臉
@@ -3678,7 +3820,7 @@
       launchFlyingVisual(clone, ev.clientX, ev.clientY, { width: w, height: h, vx: vel.vx, vy: vel.vy, mode: 'sideways' });
       const paper = { blood_slip: '抽血單', med_receipt: '繳費收據', reg_ticket: '舊號碼牌' }[kind];
       pharmSay(paper + '靠邊，櫃台清場！');
-      patientSay('欸！我的' + paper + '飛到隔壁窗口了啦！');
+      patientSay(cur.specialFace ? paper + cur.specialFace.sweep : '欸！我的' + paper + '飛到隔壁窗口了啦！');
     }
   }
   function s_clearDrag() { S().draggingDoc = null; }
@@ -3803,6 +3945,8 @@
     const v = s && s.currentVisit ? s.currentVisit.visual : null;
     cur.specialFace = code ? (SPECIAL_CHARS.find((c) => c.code === code) || null) : null;
     cur.specialForced = !!cur.specialFace;
+    cur.signature = { used: false, first: '' };
+    if (cur.specialFace && playable()) patientSay(pick(cur.specialFace.openings));
     cur.specialBaseKey = v ? `${v.gender}:${!!v.elderly}` : '';
     faceSig = '';
     renderPersonaUI();
@@ -3830,13 +3974,17 @@
     return best;
   }
 
+  function looksAngry() {
+    return cur.anger > 0 || (cur.hits > 0 && !(cur.specialFace?.code === 'ghost' && cur.signature.used));
+  }
+
   function currentExpr() {
     const s = S();
     if (!s || !s.currentVisit) return null;
     if (prankNow() < hitUntil) return 'hit';
     if (cur.blooded) return 'bleeding';
     if (s.session && s.session.aggrieved) return 'aggrieved';
-    if (cur.anger > 0 || cur.hits > 0) return 'angry';
+    if (looksAngry()) return 'angry';
     return 'calm';
   }
 
@@ -4535,6 +4683,7 @@
       blinded: isBlindedNow(),
       comboCount,
       specialChar: cur.specialFace ? cur.specialFace.code : null,
+      signature: cur.specialFace ? { ...cur.signature } : null,
       story: { ...cur.story }, crowdWins: R.crowdWins, tips: R.tips
     };
   }
@@ -4548,6 +4697,9 @@
     onReset,
     onReturnToMenu,
     onVisitDone,
+    onWindowReady: sync,
+    specialText,
+    saySpecial,
     onSummary,
     summaryRows,
     runtime,
