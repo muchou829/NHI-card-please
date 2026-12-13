@@ -18,6 +18,7 @@
     dispute: 25,             // 糾紛事件加的客訴
     angerPerAction: 1,       // 每次惡搞加的怒氣
     angerDisputeAt: 3,       // 怒氣到這個數字觸發糾紛
+    triggerLimit: 2,         // 同一位領藥人的地雷累計兩次，改按眼前的動機求援
     perfectServeRelief: 5,   // 完美發完一位病人，客訴值減少多少（不低於 0）
     punch: 20,               // 徒手毆打加的客訴
     bat: 30,                 // 球棒重擊加的客訴
@@ -297,7 +298,7 @@
         '我不來了！！……明天換個窗口再來。',
         '算了這包藥不要吃了，保命要緊！！',
         '靠北領個藥差點去掛急診，我先逃命！！',
-        '我這輩子再也不來 3 號窗口了！！鬼才跟你們排！！',
+        '我這輩子再也不來{window}窗口了！！鬼才跟你們排！！',
         '藥送你吃啦！！我人先撤退，這窗口有煞氣！！',
         '媽呀這哪是藥局，這是地下格鬥場吧！！溜了溜了！！',
         '好啦好啦我走就是了！！不要追出來喔！！',
@@ -309,7 +310,7 @@
       '今天撿藥還撿到一張信用卡，賺到了。',
       '放桌上都顧不好，留著也是被詐騙集團騙走，不如給我。',
       '領藥順便做公益，幫低薪藥師加個滷蛋。',
-      '感謝乾爹，今天下班吃好一點。',
+      '感謝{sponsor}，今天下班吃好一點。',
       '這不叫偷，這叫自費藥事服務費。',
       '白袍口袋這麼深，本來就是設計來收小費的。',
       '刷卡不簽名，剛好補貼我今天被奧客氣掉的陽壽。',
@@ -320,7 +321,7 @@
     ],
     stealCash: [
       '這張 {denom} 塊先進我的白袍基金。',
-      '感謝乾爹贊助 {denom} 元藥事津貼，笑納了。',
+      '感謝{sponsor}贊助 {denom} 元藥事津貼，笑納了。',
       '{denom} 塊放桌上吹風會感冒，先來我口袋取暖。',
       '這張 {denom} 塊算你的奧客附加費，不開發票。',
       '剛好缺 {denom} 塊買宵夜，這位病人真懂事。',
@@ -329,7 +330,7 @@
       '多謝打賞 {denom} 元，下班多加一顆茶葉蛋跟珍奶。'
     ],
     stealBlind: [
-      ['趁他還在揉眼睛，這張先收進白袍避避光。', '等一下！眼前還是白的，剛剛什麼東西滑過去了？'],
+      ['趁你還在揉眼睛，這張先收進白袍避避光。', '等一下！眼前還是白的，剛剛什麼東西滑過去了？'],
       ['條碼槍致盲四秒，足夠我完成無痛收費了。', '欸我眼睛睜不開！桌上怎麼突然變輕了？！'],
       ['你慢慢揉眼睛，這筆眼部雷射諮詢費我自己扣。', '奇怪，我剛剛明明把東西放這的，眼睛花掉了嗎？'],
       ['眼前一片白最安全，白袍口袋順手進帳。', '誰在動我檯面上的東西？！我現在只看得到白光啦！'],
@@ -340,7 +341,7 @@
       '（低頭翻包包，完全沒注意到那隻手。）',
       '（滑手機回 LINE 群組，完全沒發現東西不見了。）',
       '（忙著盯叫號燈，完全沒看到白袍口袋鼓了起來。）',
-      '（正低頭找老花眼鏡，渾然不知已經破財。）',
+      '（正低頭找鑰匙，渾然不知已經破財。）',
       '（跟後面排隊的聊天聊太開心，沒注意到檯面少一張。）'
     ],
     caught: [
@@ -350,8 +351,8 @@
       '欸！！我都看到你往白袍口袋塞了！！吐出來喔幹！！',
       '抓到了吧！！我的信用卡怎麼在你那裡？！',
       '你那隻手剛剛往白袍伸是想幹嘛？！當我瞎了喔？！',
-      '敢在 3 號窗口摸病人信用卡，你比詐騙集團還囂張！！',
-      '還我！！那是我的主卡，被你刷爆我老公會殺了我！！',
+      '敢在{window}窗口摸病人信用卡，你比詐騙集團還囂張！！',
+      '還我！！那是我的主卡，刷爆了你幫我繳卡費喔！！',
       '哇靠！藥師變扒手喔？！後面的都看到了快幫我作證！！',
       '白袍口袋鼓成那樣還裝沒事？！信用卡馬上交出來！！'
     ],
@@ -373,7 +374,7 @@
     disputeOpen: {
       family: [
         '阿明！你聽一下，我開擴音！',
-        '阿明快來 3 號窗！這裡有個藥師欠教訓！',
+        '阿明快來{window}窗！這裡有個藥師欠教訓！',
         '喂阿明！你不是在樓下抽菸？快上來撐場！',
         '阿明不要練重訓了，來藥局幫我討公道！'
       ],
@@ -386,7 +387,7 @@
       security: [
         '大哥你評評理，剛才大家都看到了！',
         '保全大哥快來！這藥師剛才態度超惡劣！',
-        '大哥你站這邊看清楚，等下他又會動手！',
+        '大哥你站這邊看清楚，看這藥師還敢不敢亂來！',
         '保全來得正好！我要求立刻調監視器！'
       ]
     },
@@ -418,7 +419,7 @@
         karen: '第一排還敢收錢？後面的，幫我錄起來！'
       },
       {
-        pharm: '歡迎蒞臨 3 號地獄窗口，今天想被嘴還是想被請出去？',
+        pharm: '歡迎蒞臨{window}地獄窗口，今天想被嘴還是想被請出去？',
         cooperative: '我…我只想乖乖領完藥回家吃飯而已。',
         stubborn: '嘴啊！看是你嘴硬還是我站得久！',
         karen: '你再講一次試試看，我馬上把這窗投訴到停業！'
@@ -431,7 +432,7 @@
       },
       {
         pharm: '我看你印堂發黑，今天排到這窗大概會血壓飆高喔。',
-        cooperative: '還好我今天就是來領高血壓藥的…',
+        cooperative: '那我先深呼吸，你慢慢來…',
         stubborn: '血壓飆高也是被你氣出來的，藥快給我！',
         karen: '你詛咒病人喔？！我現在就血壓飆高給你看！'
       }
@@ -439,32 +440,32 @@
     guardThreat: [
       ['保全大哥，這位要跟你單獨聊聊！', '他都站在這裡了，我還能躲到哪去啦？'],
       ['保全都在旁邊看了，你還不收斂一點？', '保全又不是你請的保鑣，我看他表情也很想下班！'],
-      ['保全大哥幫我記一下，這位剛才一直干擾發藥！', '干擾屁喔！保全你別聽他單方面亂講！'],
+      ['保全大哥幫我記一下，這位剛才一直干擾發藥！', '干擾屁喔！保全你別光聽藥師亂講！'],
       ['保全就在這，要不要直接請他護送你去大門口？', '我自己有腳會走，保全大哥你評評理誰比較兇！']
     ],
     familyHit: [
-      ['阿明，插隊也要先抽號碼牌！', '幹你連我姪子都敢打？！阿明快扁他啊！！'],
+      ['阿明，插隊也要先抽號碼牌！', '幹你連阿明都敢打？！阿明快幫我出氣啊！！'],
       ['練那麼壯還是扛不住藥師一擊齁？', '阿明穩住啊！別在這麼多病人面前漏氣！！'],
       ['戴墨鏡進藥局耍帥，先吃我這招再說！', '靠北墨鏡都歪了！阿明你平常重訓練去哪了？！'],
       ['金項鍊晃得我眼睛痛，順便幫你鬆鬆筋骨！', '幹！藥師真的連家屬都照扁不誤，阿明撐住啊！！']
     ],
     familyDefeat: [
-      ['還有誰要叫？一起叫過來我順便幫你們團購急診掛號。', '阿明都跑了，團購算誰的啦？！', '練過的姪子：「靠北這藥師比我還會打…阿伯你保重我先閃了…」'],
-      ['連烙來的幫手都收工了，接下來專心領藥好嗎？', '阿明！！你怎麼丟下我一個人跑掉啦！！', '練過的姪子：「這窗口根本武林高手，我先去掛骨科了…」'],
-      ['這金項鍊看起來挺重，下次記得叫更耐打一點的來。', '不要再叫人了啦！連阿明都被你打飛了！！', '練過的姪子：「對不起我錯了！藥師大哥我幫你排隊！」'],
-      ['一人一棒剛剛好，家屬買一送一免費送醫！', '阿明都飛出去了，我不敢再打電話了啦！！', '練過的姪子：「藥局球棒隊名不虛傳…撤退撤退！」']
+      ['還有誰要叫？一起叫過來我順便幫你們團購急診掛號。', '阿明都跑了，團購算誰的啦？！', '阿明：「{kin}，這藥師比我還會打！團購別算我，我先閃！」'],
+      ['連烙來的幫手都收工了，接下來專心領藥好嗎？', '阿明！！你怎麼丟下我一個人跑掉啦！！', '阿明：「{kin}，你領你的藥，我先去掛骨科！」'],
+      ['這金項鍊看起來挺重，下次記得叫更耐打一點的來。', '不要再叫人了啦！連阿明都被你打飛了！！', '阿明：「{kin}，幫我撿一下金項鍊！我在門口等你！」'],
+      ['阿明，回程免排隊，直接送你到門口！', '阿明都飛出去了，我不敢再打電話了啦！！', '阿明：「{kin}，下次打給我叫車就好，別再叫我出頭！」']
     ],
     actInnocent: [
-      ['先生您冷靜一下，我們一切照健保規定幫您核對喔，後面大家都在等呢（微笑）。', '靠北聊天室風向怎麼全在罵我？！不播了啦幹！！'],
-      ['不好意思讓您久等了～我們是為了您的用藥安全才仔細核對的喔（燦笑）。', '欸剛才不是這副嘴臉吧？！聊天室你們被他騙了啦！！'],
+      ['{address}，您冷靜一下，我們一切照健保規定幫您核對喔，後面大家都在等呢（微笑）。', '靠北聊天室風向怎麼全在罵我？！不播了啦幹！！'],
+      ['不好意思讓您久等了～我們是為了您的用藥安全才仔細核對的喔（燦笑）。', '欸剛才不是這副嘴臉吧？！聊天室你們被這藥師騙了啦！！'],
       ['哎呀別激動，身體要顧喔，我們藥師一直都很客氣的呢（眨眼）。', '幹怎麼全是拍拍藥師的留言？！關播關播不演了！！'],
-      ['請不要對醫療人員咆哮喔，我已經非常有耐心地為您服務了呢（微笑）。', '好會演！！根本金馬影帝！！聊天室不要再檢舉我了啦！！']
+      ['請不要對醫療人員咆哮喔，我已經非常有耐心地為您服務了呢（微笑）。', '好會演！！金馬獎欠你一座獎盃！！聊天室不要再檢舉我了啦！！']
     ],
     bribeTalk: {
       family: [
-        ['保全大哥辛苦了，這點茶水費拿去買飲料喔。', '一杯飲料就把我姪子架走了？！'],
+        ['保全大哥辛苦了，這點茶水費拿去買飲料喔。', '一杯飲料就把阿明架走了？！'],
         ['大哥拿去買便當加雞腿，幫我把那位墨鏡哥請出去吹風。', '靠北錢一塞馬上變臉喔？！阿明你別真的跟他走啊！！'],
-        ['一點心意請警衛室喝手搖，這位家屬交給你處理了。', '保全你收他錢還笑那麼開心，這是什麼黑箱藥局啦！！']
+        ['一點心意請警衛室喝手搖，這位家屬交給你處理了。', '保全你收藥師的錢還笑那麼開心，這是什麼黑箱藥局啦！！']
       ],
       security: [
         ['保全大哥辛苦了，這點茶水費拿去買飲料喔。', '保全大哥，你喝誰的飲料就聽誰的喔？'],
@@ -535,7 +536,7 @@
       ],
       chaosHigh: [
         '今天這窗加演到大家忘記自己來領藥。',
-        '3 號窗口今日盛況空前，候藥區已經改成搖滾區。',
+        '本窗口今日盛況空前，候藥區已經改成搖滾區。',
         '這哪是發藥，根本整班都在辦巡迴吐槽專場。'
       ],
       chaosMid: [
@@ -625,6 +626,33 @@
     stubborn: { label: '😒 愛盧小', cls: 'p-stubborn', resolve: 2 },
     karen: { label: '🤬 硬核奧客', cls: 'p-karen', resolve: 3 }
   };
+
+  // 脾氣決定抗壓，動機決定被逼急時想做什麼。長相只影響稱謂。
+  const MOTIVES = {
+    rush: { label: '趕車', help: 'family', aside: '車要開了啦！' },
+    pride: { label: '愛面子', help: 'phone', aside: '小聲點，整排在看！' },
+    rules: { label: '講規矩', help: 'security', aside: '有規定就拿出來！' }
+  };
+  const HELP = {
+    family: { label: '找阿明', hint: '我找阿明來！', stolen: '阿明！快來！這藥師的手比我翻皮夾還快！' },
+    phone: { label: '開直播', hint: '我開直播給大家看！', stolen: '各位看清楚，剛才就是這隻手在摸我的東西！' },
+    security: { label: '找保全', hint: '我找保全評理！', stolen: '保全大哥，幫我調監視器！剛才那隻手往哪伸？' }
+  };
+  const TRIGGERS = { taunt: '被嗆', slam: '拍桌', threat: '拿保全嚇人' };
+
+  function newProfile(options = {}) {
+    function trait(pool, value) {
+      const keys = Object.keys(pool);
+      return keys.includes(value) ? value : keys[Math.floor(Math.random() * keys.length)];
+    }
+    return {
+      motive: trait(MOTIVES, options.motive), habit: trait(HELP, options.habit),
+      trigger: trait(TRIGGERS, options.trigger), strikes: 0
+    };
+  }
+  function preferredHelp(profile) {
+    return profile.strikes >= C.triggerLimit ? MOTIVES[profile.motive].help : profile.habit;
+  }
 
   const ISSUE_META = {
     not_called: {
@@ -879,11 +907,11 @@
         '拿家人的卡想矇混過關？我是藥師不是瞎子，本人健保卡交出來！'
       ],
       politeResist: [
-        '都同一家人姓都一樣，通融一下用這張健保卡領個藥有什麼關係啦！',
+        '都同一家人了，通融一下用這張健保卡領個藥有什麼關係啦！',
         '啊就拿到家人的健保卡嘛，順便幫領還要帶兩張卡喔？',
-        '這我老公的健保卡啦，我跟他是夫妻，代領看我的不行喔？',
+        '這張是家人的健保卡，我拿錯了啦！報本人的名字不行喔？',
         '家裡四五張健保卡疊一起都長一樣，你電腦查一下本人名字就好嘛！',
-        '我幫我媽領藥，帶我自己的健保卡來核對不能算數喔？'
+        '家人的卡跟我的放一起，領個藥還要先玩健保卡配對喔？'
       ],
       rudeResist: [
         '靠北全家健保費都我繳的，拿這張健保卡領一下會違法喔？！少囉唆！！',
@@ -1047,20 +1075,20 @@
         '我哪有記錯生日！就是那一天啦，是你們醫院建檔建錯吧！',
         '生日差一兩年而已差不多啦，名字對了就快給我藥！',
         '我報的是農曆生日啦，你們電腦自己換算一下不會喔？',
-        '幫家人領藥哪記得住那麼準的生日，大概那個月份對就好了嘛！',
+        '生日哪要記得那麼準，大概那個月份對就好了嘛！',
         '我戶口報晚一年啦，實際生日就是我剛講的那天嘛！'
       ],
       rudeResist: [
         '幹你質疑我連生日都不會背？！我講的才對啦你們電腦爛！！',
         '兇屁喔！！生日差幾天而已你是在審問犯人喔？！',
         '我活這麼大歲數還能記錯自己生日？！一定是你們掛號櫃台打錯字！！',
-        '幫我爸領藥忘記他民國幾年生日有罪喔？！少在那邊刁難！！',
+        '生日換算民國年份算錯有罪喔？！少在那邊刁難！！',
         '都拿健保卡給你看了還要考我背生日？！你當你在主持益智節目喔？！'
       ],
       surrender: [
         '靠北好啦我看一下卡…對不起是我背錯，這才是真的生日啦！！',
         '好了啦我重新確認過了，是我報錯生日啦！',
-        '啊靠北剛講成我兒子的了…對不起這才是正確生日！',
+        '啊靠北剛把生日的月份跟日期講反了…對不起這才是正確生日！',
         '剛剛報成農曆的啦！我看卡片照唸國曆生日總行了吧！',
         '腦袋打結背錯生日啦，我重新確認好了快給我藥！！'
       ]
@@ -1071,17 +1099,17 @@
     '藥、藥師，剛剛後面的人都在看這一窗耶。',
     '（發抖）我先聲明，我今天沒有要跟你吵喔。',
     '藥師辛苦了！我不敢吵，要什麼證件你說一聲我馬上雙手奉上！',
-    '（吞口水）剛才前面那個怎麼扶著鼻子跑出去啊…我全配合喔！',
-    '藥師大哥消消氣！我的健保卡跟處方箋都排整齊擺好了！',
-    '我剛剛在後面看你揮球棒好帥…呃不是，我絕對乖乖排隊！',
+    '（吞口水）前面那位叫我少講兩句…我這樣算幾句了？',
+    '藥師消消氣！要先看哪一張你說，我照辦！',
+    '（站得老遠）藥師，我在這裡講話你聽得到齁？',
     '（往後退半步）我講話很小聲，拜託不要拿釘書機出來…',
     '前面排隊的叫我進這窗要客氣一點，藥師您慢慢來我不急！'
   ];
   const EMBOLDENED_OPENS = [
     '聽說這窗口藥師脾氣超好喔？先幫我插隊處理一下啦！',
     '剛看你對前面那個那麼客氣，我趕時間，通融一下直接給我藥啦！',
-    '看你笑咪咪的應該很好說話吧？少帶一張卡沒關係齁？',
-    '後面都在傳 3 號窗藥師是活菩薩，那我插個隊你不會介意吧？',
+    '看你笑咪咪的應該很好說話吧？讓我省幾個步驟嘛！',
+    '後面都在傳{window}窗藥師是活菩薩，那我插個隊你不會介意吧？',
     '剛看你對上一個那麼有耐心，我趕高鐵，流程跳過直接發藥啦！',
     '你看起來斯斯文文的，不會像隔壁窗那麼硬吧？通融一下啦！',
     '大家都說這窗最好拗，今天我就靠你幫我開特例囉！'
@@ -1097,9 +1125,9 @@
     '看起來好兇喔不敢去這間',
     '有人知道這幾號窗口嗎？朝聖',
     '這奧客聲音好吵喔',
-    '3 號窗現在買票來得及嗎',
+    '{window}窗現在買票來得及嗎',
     '笑死比八點檔還精彩',
-    '背景那個拍桌聲好清脆',
+    '後面排隊的是不是越站越近了',
     '健保點值 0.8 還要受這氣喔',
     '藥師眼神已經死了哈哈哈哈',
     '有人幫我問一下今天還發不發藥',
@@ -1117,7 +1145,7 @@
     '🔥 已經轉貼到爆料社團了！',
     '🔥 院長出來面對！！',
     '🔥 這段剪起來絕對上今晚新聞！',
-    '🔥 觀看數破表啦！全台灣都在看 3 號窗！',
+    '🔥 觀看數破表啦！全台灣都在看{window}窗！',
     '🔥 衛生局小編已經進直播間了！！',
     '🔥 截圖了截圖了，這下跑不掉了！',
     '🔥 脆跟 PTT 同時爆文啦！！',
@@ -1131,7 +1159,7 @@
     '藥師講話超客氣的啊，直播主在鬧三小',
     '已檢舉造謠直播主，藥師辛苦了',
     '拍拍藥師，遇到神經病好可憐',
-    '笑死公審翻車現場，關播吧阿伯',
+    '{streamer}，公審翻車了啦，快關播',
     '直播主自己不配合還敢開直播討拍喔？',
     '藥師聲音超溫柔好嗎，是你在那邊吼',
     '大型翻車現場，趕快刪檔保平安吧',
@@ -1144,8 +1172,8 @@
     '阿明：我還在這裡等你道歉喔！',
     '阿明：當我塑膠喔？快點出來面對！',
     '阿明：我平常重訓深蹲兩百，你想清楚喔！',
-    '阿明：領個藥這麼囂張，信不信我天天來掛號！',
-    '阿明：阿伯你站後面，我幫你盯著這數藥的！',
+    '阿明：發個藥這麼囂張，信不信我天天來掛號！',
+    '阿明：{kin}，你站後面，我幫你盯著這數藥的！',
     '阿明：墨鏡拿下來你會怕啦，快道歉！',
     '阿明：我樓下還停兩台車的朋友在等喔！',
     '阿明：這窗口誰管的？叫你們主任下來講！'
@@ -1282,7 +1310,7 @@
     return {
       key, hits: 0, anger: 0, disputed: false, blooded: false,
       splats: 0, upSplats: 0, muteUntil: 0, blindUntil: 0,
-      persona: 'cooperative', resolve: 0, maxResolve: 0,
+      persona: 'cooperative', profile: null, resolve: 0, maxResolve: 0,
       broken: false, droppedLoot: false, intimidated: false, emboldened: false,
       activeDispute: null, story: Story.fresh(), issueKey: null, comboCheered: false, storyDrop: false
     };
@@ -1349,6 +1377,7 @@
     const meta = PERSONA_META[p] || PERSONA_META.cooperative;
     const o = opts || {};
     cur.persona = p;
+    if (!cur.profile || o.profile) cur.profile = newProfile(o.profile);
     cur.maxResolve = meta.resolve;
     cur.issueKey = activeIssue();
     cur.resolve = cur.issueKey ? meta.resolve : 0;
@@ -1393,19 +1422,24 @@
     const issueHtml = iss ? `<span class="prank-up-issue">${ISSUE_META[iss].label}</span>` : '';
     const notoHtml = notoriety >= C.notorietyIntimidateAt ? `<span class="prank-notoriety-tag">🔥 殺氣 ${notoriety}</span>` : '';
     const stateLabel = cur.broken ? '🏳️ 已屈服' : (cur.intimidated ? '😨 嚇到發抖' : meta.label);
+    const p = cur.profile;
+    const characterLabel = p ? `${stateLabel}・${MOTIVES[p.motive].label}` : stateLabel;
+    const details = p ? `平常會${HELP[p.habit].label}，最受不了${TRIGGERS[p.trigger]}。` : '';
     for (const btn of document.querySelectorAll('#dialogue-bar .dlg-btn')) {
       btn.classList.toggle('prank-ready', !!iss && cur.broken && btn.dataset.action === iss);
     }
 
     if (chip) {
       chip.className = `prank-persona-chip ${cls}`;
-      chip.innerHTML = `<span>${stateLabel}</span>` +
+      chip.title = details;
+      chip.innerHTML = `<span>${characterLabel}</span>` +
         (iss ? `<span class="prank-resolve-pips" title="臉皮頑固值">${pips}</span>` : '') +
         notoHtml;
     }
     if (upBar) {
       upBar.className = `prank-up-persona ${cls}`;
-      upBar.innerHTML = `<span>${stateLabel}</span>${issueHtml}` +
+      upBar.title = details;
+      upBar.innerHTML = `<span>${characterLabel}</span>${issueHtml}` +
         (iss ? `<span class="prank-resolve-pips">${pips}</span><span>${cur.resolve}/${cur.maxResolve}</span>` : '') +
         notoHtml;
     }
@@ -1489,7 +1523,8 @@
         cur.resolve--;
         sfx('playClick');
         pharmSay(`不好意思，麻煩配合一下（${origDlgText.get(btn) || btn.textContent}）。`);
-        patientSay(meta ? pick(meta.politeResist) : '等一下啦急什麼！');
+        const aside = cur.resolve === cur.maxResolve - 1 ? MOTIVES[cur.profile.motive].aside : '';
+        patientSay(meta ? pick(meta.politeResist) + aside : '等一下啦急什麼！');
         renderPersonaUI();
         showComboBadge(ev.clientX || 480, ev.clientY || 220, '😒 還在盧…（再催或按 Tab 切惡質）');
       } else {
@@ -1655,11 +1690,13 @@
         document.querySelectorAll('.prank-up-leaving').forEach(node => node.remove());
         rollPersonaForPatient();
         const opening = R.echo || (cur.intimidated ? pick(INTIMIDATED_OPENS)
-          : cur.emboldened && activeIssue() ? pick(EMBOLDENED_OPENS) : '');
+          : cur.emboldened && activeIssue() ? pick(EMBOLDENED_OPENS)
+          : Story.character.opening(cur.profile, cur.persona, pick));
         R.echo = '';
         const bubble = $('bubble-patient-text').textContent;
         if (opening) queueEventCue(140, () => {
-          if (!cur.story.actions && !cur.anger && $('bubble-patient-text').textContent === bubble) patientSay(opening);
+          if (!cur.story.actions && !cur.anger && !cur.activeDispute && !$('bubble-pharmacist-text').textContent
+            && $('bubble-patient-text').textContent === bubble) patientSay(opening);
         });
       }
     }
@@ -1683,14 +1720,33 @@
     refreshFace();
   }
 
-  function vars() {
-    const s = S();
-    const rx = s && s.currentVisit ? s.currentVisit.rxList[0] : null;
-    return { patientName: rx ? rx.name : '', queueLabel: rx ? rx.queueLabel : '' };
+  // 同一位領藥人，姪子、窗口藥師和聊天室各有自己的叫法。別拿錯卡上的人來認親。
+  function visitorTerms(visual) {
+    // 特殊立繪可另有身分，不沿用底下人類處方的性別與輩分。
+    const nickname = { cat: '橘老大', alien: '火星老鄉', gangster: '兄弟', ghost: '阿飄' }[pickFace(visual)?.code];
+    if (nickname) return { kin: nickname, myKin: nickname, address: nickname, streamer: nickname, sponsor: nickname };
+    const { gender, elderly } = visual || {};
+    if (!['M', 'F'].includes(gender) || typeof elderly !== 'boolean') {
+      return { kin: '欸', myKin: '我家人', address: '您好', streamer: '直播主', sponsor: '金主' };
+    }
+    const male = gender === 'M';
+    const kin = elderly ? (male ? '阿伯' : '姑媽') : (male ? '叔叔' : '姑姑');
+    return {
+      kin, myKin: '我' + kin, sponsor: male ? '乾爹' : '乾媽',
+      address: male ? '先生' : '女士',
+      streamer: elderly ? (male ? '阿伯' : '阿姨') : (male ? '大哥' : '大姐')
+    };
   }
   function fill(text) {
-    const v = vars();
-    return text.replace(/\{patientName\}/g, v.patientName).replace(/\{queueLabel\}/g, v.queueLabel);
+    if (!text.includes('{')) return text;
+    const s = S();
+    const visit = s?.currentVisit;
+    const rx = visit?.rxList?.[0];
+    const values = {
+      ...visitorTerms(visit?.visual), window: s?.currentStage >= 3 ? 'A' : '3 號',
+      patientName: rx?.name || '', queueLabel: rx?.queueLabel || ''
+    };
+    return text.replace(/\{(kin|myKin|address|streamer|sponsor|window|patientName|queueLabel)\}/g, (_, key) => values[key]);
   }
   function patientSay(text, opts) {
     const s = S();
@@ -1703,7 +1759,7 @@
     const label = isMutedNow() ? '🤐 被釘嘴的領藥人' : (cur.hits > 0 || cur.anger > 0 ? '💢 氣炸的領藥人' : '領藥人');
     G().setPatientBubble(actual, false, label);
   }
-  function pharmSay(text) { G().setPharmacistBubble(text); }
+  function pharmSay(text) { G().setPharmacistBubble(fill(text)); }
 
   function selectWeapon(id) {
     if (!WEAPONS.some((w) => w.id === id)) id = 'fist';
@@ -2404,7 +2460,7 @@
     if (line) {
       const l = document.createElement('div');
       l.className = 'prank-banner-line';
-      l.textContent = `「${line}」`;
+      l.textContent = fill(line.includes('：「') ? line : `「${line}」`);
       b.appendChild(l);
     }
     b.classList.add('show');
@@ -2429,7 +2485,7 @@
     if (!layer) return;
     const d = document.createElement('div');
     d.className = 'prank-danmaku' + (cls ? ' ' + cls : '');
-    d.textContent = text;
+    d.textContent = fill(text);
     d.style.top = `${rnd(8, 170).toFixed(0)}px`;
     layer.appendChild(d);
     const dist = window.innerWidth + 460;
@@ -2459,7 +2515,9 @@
     if (reason && cur.activeDispute) {
       const kind = cur.activeDispute.kind;
       Story.closed(cur.story, kind, reason);
-      R.echo = Story.scenes[kind].echo;
+      R.echo = kind === 'family' && reason === 'interrupt'
+        ? '剛剛那支手機飛過來，我差點順手幫忙接了。'
+        : Story.scenes[kind].echo;
       renderStory();
     }
     cur.activeDispute = null;
@@ -2595,7 +2653,7 @@
         }
         sfx('playError');
         shakeScreen(1.4);
-        showBanner('🚨 烙來的家屬殺到窗口了！', '練過的姪子：「聽說就是你這個數藥的在欺負我阿伯？！」');
+        showBanner('🚨 烙來的家屬殺到窗口了！', '阿明：「就是你這個數藥的在欺負{myKin}？！」');
         renderPersonaUI();
       } else if (d.stage === 'arrived' && now - d.lastTick >= C.familyTickMs) {
         d.lastTick = now;
@@ -2824,12 +2882,21 @@
     renderStory();
   }
 
-  function triggerDispute(forceKind, encore = false) {
+  function triggerDispute(forceKind, encore = false, cause = '') {
     cur.disputed = true;
     R.disputes++;
-    const ev = forceKind ? (LINES.dispute.find((e) => e.kind === forceKind) || pick(LINES.dispute)) : pick(LINES.dispute);
-    const line = pick(LINES.disputeOpen[ev.kind] || LINES.disputeOpen.security);
-    showBanner(ev.title, encore ? pick(LINES.disputeEncore) : line);
+    const p = cur.profile;
+    // 上一招剛被破解，同一人再抓包就改求援。指定的劇情連招仍照原路走。
+    let wanted = forceKind || preferredHelp(p);
+    if (!forceKind && encore && wanted === cur.story.lastEvent) {
+      wanted = [p.habit, MOTIVES[p.motive].help, 'security', 'family'].find(kind => kind !== wanted);
+    }
+    const ev = LINES.dispute.find(e => e.kind === wanted) || pick(LINES.dispute);
+    const line = cause === 'steal' ? HELP[ev.kind].stolen
+      : encore ? pick(LINES.disputeEncore)
+      : forceKind ? pick(LINES.disputeOpen[ev.kind])
+      : Story.character.escalation(p, ev.kind, pick);
+    showBanner(ev.title, isMutedNow() && (!encore || cause === 'steal') ? '〔舉牌〕' + line : line);
     sfx('playError');
     if (!encore) addComplaint(C.dispute);
     startLiveDispute(ev.kind);
@@ -2897,7 +2964,13 @@
   }
 
   function hitLine(line, firstBlood) {
-    return firstBlood ? line + pick(LINES.firstBloodTail) : line;
+    if (!firstBlood) return line;
+    const protest = {
+      rush: '我流鼻血了，這樣怎麼上車啦！',
+      pride: '流鼻血了啦，後面那排不准拍！',
+      rules: '我流鼻血了！監視器畫面給我留著！'
+    };
+    return line + (cur.story.actions ? protest[cur.profile.motive] : pick(LINES.firstBloodTail));
   }
 
   // 一次出手只取一次回應，屈服或補件結果接在同一句後面。
@@ -3045,7 +3118,7 @@
         cur.droppedLoot = !!G().prankSpawnCash(C.crowdTip);
         if (cur.droppedLoot) {
           R.lootDrops++;
-          showBanner('換卡掉零錢！', '鈔票滑出來了，趁他還在揉眼睛！');
+          showBanner('換卡掉零錢！', '趁對方還在揉眼睛，鈔票滑出來了！');
         }
       }
     }
@@ -3064,6 +3137,10 @@
     const s = cur.story;
     const afterStream = act === 'taunt' && !cur.activeDispute && s.finish === 'act' && !s.beat;
     const guardHere = cur.activeDispute?.kind === 'security';
+    const p = cur.profile;
+    const sensitive = act === p.trigger;
+    if (sensitive) p.strikes++;
+    const repeated = s.last === act;
     let prompt, response;
     if (meta) {
       const lead = act === 'slam' ? '（砰！）' : act === 'threat'
@@ -3072,15 +3149,30 @@
       if (act === 'threat') response = cur.broken ? pickOne(meta.follow.threat) : pick(meta.rudeResist);
     } else if (guardHere && act === 'threat') {
       [prompt, response] = pick(LINES.guardThreat);
-    } else if (!cur.activeDispute && !s.lastEvent && !s.actions && act === 'taunt') {
+    } else if (!cur.activeDispute && !s.lastEvent && !s.actions && act === 'taunt' && !sensitive) {
       const ft = pick(LINES.firstTaunt);
       prompt = ft.pharm;
       response = ft[cur.persona] || ft.stubborn;
+    } else if (!cur.activeDispute && !s.lastEvent) {
+      [prompt, response] = Story.character.exchange(p, act, repeated, pick);
+    } else if (!cur.activeDispute && !s.beat && act === 'taunt' && s.lastEvent === 'family') {
+      [prompt, response] = {
+        interrupt: ['要不要再打一次？手機落地了沒？', '阿明還沒來，我的手機先飛了啦！'],
+        defeat: ['剛才叫來撐場的，怎麼跑得比你快？', '阿明跑了，你還要拿這件事笑我喔？'],
+        bribe: ['還要叫阿明嗎？保全說他又渴了。', '少來！我才不讓你再用一杯飲料把阿明換走！'],
+        crowd: ['你找來的阿明，到底是哪一隊的？', '阿明還跟著你起鬨！等一下我就把他踢出群組！']
+      }[s.finish] || pick(LINES.pharm.exchanges.taunt);
     } else {
       [prompt, response] = pick(LINES.pharm.exchanges[act]);
     }
     if (afterStream && (!iss || cur.broken)) {
       [prompt, response] = pick(LINES.afterStream);
+    }
+    // 先警告、再放話。正式補件、退場與進行中的事件保留原本的回應。
+    if (!iss && !cur.disputed && cur.anger < C.angerDisputeAt) {
+      if (sensitive && p.strikes === 1) response += Story.character.warning(p);
+      else if (cur.anger + C.angerPerAction >= C.angerDisputeAt &&
+        (p.strikes >= C.triggerLimit || p.strikes + 1 < C.triggerLimit)) response += HELP[preferredHelp(p)].hint;
     }
     pharmSay(prompt);
     if (act === 'threat') {
@@ -3353,9 +3445,15 @@
       pharmSay(isCash ? '這張鈔票自己往我口袋跑的啦！' : '這張信用卡自己滑進來的啦！');
       patientSay(pick(isCash ? LINES.caughtCash : LINES.caught));
       const wasSec = !!(cur.activeDispute && cur.activeDispute.kind === 'security');
-      if (!cur.activeDispute && (!cur.disputed || C.liveDisputes)) triggerDispute(null, cur.disputed);
+      if (!cur.activeDispute && (!cur.disputed || C.liveDisputes)) triggerDispute(null, cur.disputed, 'steal');
       else if (cur.activeDispute?.kind === 'phone') spawnDanmaku('聊天室：剛才那隻手！倒帶！', 'viral');
-      else if (cur.activeDispute?.kind === 'family') showBanner('阿明聽到了！', '我開著擴音啦！你手伸去哪？');
+      else if (cur.activeDispute?.kind === 'family') {
+        if (cur.activeDispute.stage === 'arrived') {
+          showBanner('阿明當場抓包！', '阿明：「{kin}，看好你的東西！藥師，手伸出來！」');
+        } else {
+          showBanner('阿明聽到了！', '領藥人：「阿明，擴音還開著！這藥師在摸我的東西！」');
+        }
+      }
       addComplaint(C.stealCaught);
       if (wasSec) checkDisputeActionReaction('steal', true);
       checkOver();
@@ -4263,6 +4361,7 @@
       weapon: selectedWeapon,
       stance,
       persona: cur.persona,
+      profile: cur.profile ? { ...cur.profile } : null,
       resolve: cur.resolve,
       maxResolve: cur.maxResolve,
       broken: cur.broken,
