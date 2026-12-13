@@ -487,9 +487,17 @@ body.prank-up-open #nav-center.active { background: transparent; color: #b5c6cb;
 .prank-up-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; pointer-events: none; user-select: none; filter: drop-shadow(0 8px 14px rgba(18, 30, 36, 0.22)); }
 /* 尚未補完專屬表情時的漫畫立繪微調回饋 */
 .prank-up-fb-hit .prank-up-img { filter: drop-shadow(0 8px 14px rgba(18, 30, 36, 0.22)) brightness(1.16) saturate(1.15); transform: scale(0.97, 1.03) rotate(-2deg); }
+.prank-up-fb-hit .prank-pd-layer { transform: scale(0.97, 1.03) rotate(-2deg); }
 .prank-up-fb-angry .prank-up-img, .prank-up-fb-bleeding .prank-up-img { filter: drop-shadow(0 8px 14px rgba(120, 18, 14, 0.28)) saturate(1.12) contrast(1.06); }
 .prank-up-fb-scared .prank-up-img { filter: drop-shadow(0 8px 14px rgba(18, 30, 36, 0.22)) saturate(0.75) brightness(1.06); }
 .prank-up-fb-aggrieved .prank-up-img { filter: drop-shadow(0 8px 14px rgba(18, 30, 36, 0.22)) saturate(0.85) hue-rotate(-6deg); }
+/* 模組化紙娃娃圖層（服裝局部換色 + 跨角色台味配件） */
+.prank-pd-layer { position: absolute; inset: 0; pointer-events: none; user-select: none; overflow: visible; }
+.prank-pd-outfit { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; pointer-events: none; user-select: none; }
+.prank-pd-acc { position: absolute; height: auto; transform: translate(-50%, -50%); display: block; pointer-events: none; user-select: none; filter: drop-shadow(0 2px 3px rgba(18, 30, 36, 0.26)); }
+.prank-pd-slot-neck { z-index: 1; }
+.prank-pd-slot-face { z-index: 2; }
+.prank-pd-slot-head { z-index: 3; }
 .prank-up-nose { transform-box: fill-box; transform-origin: top; animation: prank-drip 0.9s ease-out both; }
 .prank-up-nose-drop { animation: prank-drop 1.1s 0.7s ease-in infinite; }
 .prank-up-leaving { z-index: 6; }

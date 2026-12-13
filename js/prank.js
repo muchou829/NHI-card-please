@@ -1431,6 +1431,7 @@
       broken: false, droppedLoot: false, intimidated: false, emboldened: false,
       activeDispute: null, story: Story.fresh(), issueKey: null, comboCheered: false, storyDrop: false,
       specialFace: null, specialBaseKey: '', specialForced: false,
+      look: null, lookForced: false,
       signature: { used: false, first: '' }
     };
   }
@@ -1831,6 +1832,7 @@
         document.querySelectorAll('.prank-up-leaving').forEach(node => node.remove());
         rollPersonaForPatient();
         rollSpecialCharForPatient();
+        rollLookForPatient();
         const echo = R.echo;
         R.echo = null;
         const opening = echo?.line || (cur.intimidated ? pick(INTIMIDATED_OPENS)
@@ -3971,10 +3973,46 @@
     cur.signature = { used: false, first: '' };
     if (cur.specialFace && playable()) patientSay(pick(cur.specialFace.openings));
     cur.specialBaseKey = v ? `${v.gender}:${!!v.elderly}` : '';
+    if (!cur.lookForced) rollLookForPatient();
+    else if (cur.look && global.PharmacyPaperdoll) {
+      const f = pickFace(v);
+      cur.look = f ? global.PharmacyPaperdoll.normalize(f.code, cur.look) : null;
+    }
     faceSig = '';
     renderPersonaUI();
     refreshFace();
     return cur.specialFace ? cur.specialFace.code : null;
+  }
+
+  function rollLookForPatient() {
+    const pd = global.PharmacyPaperdoll;
+    const s = S();
+    const v = s && s.currentVisit ? s.currentVisit.visual : null;
+    cur.look = null;
+    cur.lookForced = false;
+    if (!pd || !v || PRANK_FACES.length === 0) return;
+    const cfg = G() && G().config;
+    // 保留 zeroAnomalies 自動測試的預設乾淨立繪確定性
+    if (cfg && cfg.testMode && cfg.missingCardRate === 0 && cfg.creditCardRate === 0 && cfg.mismatchCardRate === 0) return;
+    const face = pickFace(v);
+    if (!face || !face.code) return;
+    cur.look = pd.roll(face.code, { profile: cur.profile, persona: cur.persona, visual: v });
+  }
+  function setLook(look) {
+    const pd = global.PharmacyPaperdoll;
+    const s = S();
+    const v = s && s.currentVisit ? s.currentVisit.visual : null;
+    const face = pickFace(v);
+    if (!pd || !face || !face.code || !look) {
+      cur.look = null;
+      cur.lookForced = false;
+    } else {
+      cur.look = pd.normalize(face.code, look);
+      cur.lookForced = true;
+    }
+    faceSig = '';
+    refreshFace();
+    return cur.look ? { outfitIdx: cur.look.outfitIdx, accs: cur.look.accs.slice() } : null;
   }
 
   function pickFace(v) {
@@ -4091,6 +4129,9 @@
       img.addEventListener('error', useSvg);
       img.src = src;
       wrap.appendChild(img);
+      if (global.PharmacyPaperdoll && cur.look && face.code) {
+        global.PharmacyPaperdoll.decorate(wrap, face.code, cur.look);
+      }
       if ((blooded && expr !== 'bleeding') || (isFallback && expr === 'bleeding')) {
         wrap.insertAdjacentHTML('beforeend', portraitNosebleedSVG());
       }
@@ -4107,7 +4148,8 @@
     const s = S();
     const v = s && s.currentVisit ? s.currentVisit.visual : null;
     const expr = v ? currentExpr() : null;
-    const sig = expr ? [visitKey(), v.gender, v.elderly, v.glasses, v.mask, cur.specialFace ? cur.specialFace.code : '', expr, cur.blooded, PRANK_FACES.length].join('|') : '';
+    const pdSig = global.PharmacyPaperdoll && cur.look ? global.PharmacyPaperdoll.signature(pickFace(v)?.code, cur.look) : '';
+    const sig = expr ? [visitKey(), v.gender, v.elderly, v.glasses, v.mask, cur.specialFace ? cur.specialFace.code : '', pdSig, expr, cur.blooded, PRANK_FACES.length].join('|') : '';
     // game.js 重繪窗口時會先放回預設 SVG。即使訪客不變也要接回漫畫頭像。
     const mounted = desk.firstElementChild?.classList.contains('prank-up-facestack');
     if (sig === faceSig && (expr ? mounted : !desk.firstChild)) return;
@@ -4549,6 +4591,7 @@
     clockRunning = false;
     R = freshRun();
     cur = freshPatient(null);
+    if (global.PharmacyPaperdoll) global.PharmacyPaperdoll.resetBags();
     selectedWeapon = 'fist';
     stance = 'polite';
     notoriety = 0;
@@ -4706,6 +4749,7 @@
       blinded: isBlindedNow(),
       comboCount,
       specialChar: cur.specialFace ? cur.specialFace.code : null,
+      look: cur.look ? { outfitIdx: cur.look.outfitIdx, accs: cur.look.accs.slice() } : null,
       signature: cur.specialFace ? { ...cur.signature } : null,
       story: { ...cur.story }, crowdWins: R.crowdWins, tips: R.tips
     };
@@ -4738,6 +4782,8 @@
     faces: PRANK_FACES,
     specialChars: SPECIAL_CHARS,
     setSpecialChar,
+    setLook,
+    paperdoll: global.PharmacyPaperdoll || null,
     faceExprs: FACE_EXPRS,
     pickFace,
     enterUp,
