@@ -220,54 +220,22 @@
   };
 
   // ================================================================ 臉部素材清單（往上看病人的臉 — A 方案台式惡搞漫畫風）
+  const FACE_EXPRS = ['calm', 'angry', 'hit', 'bleeding', 'aggrieved', 'scared'];
+  // 四位病人都有六種專屬表情，兩個視角共用同一套相對路徑。
   const PRANK_FACES = [
-    {
-      code: 'f-elder',
-      gender: 'F',
-      elderly: true,
-      fallback: true,
-      images: {
-        calm: 'img/faces/f-elder-calm.png',
-        angry: 'img/faces/f-elder-angry.png',
-        hit: 'img/faces/f-elder-hit.png',
-        aggrieved: 'img/faces/f-elder-aggrieved.png',
-        scared: 'img/faces/f-elder-scared.png'
-      }
-    },
-    {
-      code: 'm-elder',
-      gender: 'M',
-      elderly: true,
-      fallback: true,
-      images: {
-        calm: 'img/faces/m-elder-calm.png'
-      }
-    },
-    {
-      code: 'm-adult',
-      gender: 'M',
-      elderly: false,
-      fallback: true,
-      images: {
-        calm: 'img/faces/m-adult-calm.png',
-        angry: 'img/faces/m-adult-angry.png'
-      }
-    },
-    {
-      code: 'f-adult',
-      gender: 'F',
-      elderly: false,
-      fallback: true,
-      images: {
-        calm: 'img/faces/f-adult-calm.png'
-      }
-    }
-  ];
+    { code: 'f-elder', gender: 'F', elderly: true },
+    { code: 'm-elder', gender: 'M', elderly: true },
+    { code: 'm-adult', gender: 'M', elderly: false },
+    { code: 'f-adult', gender: 'F', elderly: false }
+  ].map(face => ({
+    ...face,
+    fallback: true,
+    images: Object.fromEntries(FACE_EXPRS.map(expr => [expr, `img/faces/${face.code}-${expr}.png`]))
+  }));
   const NPC_PORTRAITS = {
     family: 'img/faces/npc-family.png',
     security: 'img/faces/npc-security.png'
   };
-  const FACE_EXPRS = ['calm', 'angry', 'hit', 'bleeding', 'aggrieved', 'scared'];
   const HIT_FACE_MS = 450;
 
   const C = PRANK_CONFIG;
