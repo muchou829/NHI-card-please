@@ -190,6 +190,11 @@
     return getActiveRxStates().filter((rs) => rs.rx.isBVisitor);
   }
 
+  function getActiveOwnerStates() {
+    const keys = new Set(getActiveRxStates().map(rs => rs.rx.ownerKey));
+    return Object.values(state.session?.ownerStates || {}).filter(os => keys.has(os.owner.ownerKey));
+  }
+
   // =========================== PHARMACIST LOGIN & IDENTITY ===========================
   function updateLoginStampPreview() {
     const name = el['input-pharm-name'].value.trim();
@@ -833,6 +838,7 @@
   function enqueueVisit(visitId) {
     const v = getVisitById(visitId);
     if (!v || v.completed) return;
+    if (state.prankMode !== 'off' && state.earlySentBack.has(visitId) && !visitAllANumsCalled(v)) return;
     if (state.waitingQueue.includes(visitId)) return;
     if (state.currentVisit && state.currentVisit.visitId === visitId) return;
 
@@ -865,7 +871,7 @@
     if (state.currentVisit || state.waitingQueue.length === 0) return;
     const nextId = state.waitingQueue.shift();
     const visit = getVisitById(nextId);
-    if (!visit || visit.completed) {
+    if (!visit || visit.completed || (state.prankMode !== 'off' && state.earlySentBack.has(nextId) && !visitAllANumsCalled(visit))) {
       tryInviteNextVisit();
       return;
     }
@@ -908,11 +914,22 @@
       partialDispensedCount: 0
     };
 
+    const waitingVisit = visit.prankWaitingVisit;
+    if (state.prankMode !== 'off' && waitingVisit) {
+      state.session = waitingVisit.session;
+      delete visit.prankWaitingVisit;
+    }
+
     AudioFX.playPaper(0.09);
     setPharmacistBubble('');
     renderVisitAtWindow();
     if (state.prankMode !== 'off') global.PharmacyPrank?.onWindowReady?.();
-    spawnCounterDocuments();
+    if (state.prankMode !== 'off' && waitingVisit) {
+      el['documents-layer'].replaceChildren(waitingVisit.documents);
+      updateRxStampReadyClasses();
+    } else {
+      spawnCounterDocuments();
+    }
     renderHISMonitor();
     renderDeskBags();
     renderDeskToggles();
@@ -2430,8 +2447,16 @@
   }
 
   // =========================== DIALOGUE ACTIONS (ALL FALSE ACCUSATIONS -> GIANT AGGRIEVED BUBBLE!) ===========================
-  function handleDialogueAction(action) {
+  function handleDialogueAction(action, prankResolution = null) {
     if (!state.currentVisit || !state.session) return;
+    const quiet = !!prankResolution;
+    const award = !quiet || prankResolution.verbal;
+    const prank = !state.tutorial && ['cost', 'chaos'].includes(state.prankMode);
+    const owners = prank ? getActiveOwnerStates() : Object.values(state.session.ownerStates);
+    // 異常交鋒由 prank.js 顯示雙方回饋；保留原本補件、退場與計分流程。
+    const reply = (...args) => { if (!quiet) setPatientBubble(...args); };
+    const toast = (...args) => { if (!quiet) showToast(...args); };
+    const citation = (...args) => { if (!quiet) showCitation(...args); };
     AudioFX.playClick();
 
     const v = state.currentVisit;
@@ -2440,19 +2465,19 @@
     const speaker = keepGiant ? '💢 委屈的領藥人' : '領藥人';
     const firstActiveRx = getActiveARxStates()[0]?.rx || getActiveRxStates()[0]?.rx || v.rxList[0];
 
-    setPharmacistBubble(Dlg.getPharmacistLine(action));
+    if (!quiet) setPharmacistBubble(Dlg.getPharmacistLine(action));
 
     switch (action) {
       case 'ask_nhi': {
-        const missingOwners = Object.values(s.ownerStates).filter((os) => os.cardState === 'missing');
+        const missingOwners = owners.filter((os) => os.cardState === 'missing');
         if (missingOwners.length > 0) {
           missingOwners.forEach((os) => {
             os.cardState = 'valid';
-            state.stats.caughtMissingCard++;
+            if (award) state.stats.caughtMissingCard++;
             replaceOrSpawnValidCardForOwner(os.owner);
           });
-          setPatientBubble(Dlg.getSuccessResponse('ask_nhi'), keepGiant, speaker);
-          showToast(`已請領藥人補出示 ${missingOwners.length} 張健保卡！`);
+          reply(Dlg.getSuccessResponse('ask_nhi'), keepGiant, speaker);
+          toast(`已請領藥人補出示 ${missingOwners.length} 張健保卡！`);
         } else {
           triggerAggrievedBubble('ask_nhi', {});
         }
@@ -2460,15 +2485,15 @@
       }
 
       case 'reject_credit': {
-        const creditOwners = Object.values(s.ownerStates).filter((os) => os.cardState === 'credit_card');
+        const creditOwners = owners.filter((os) => os.cardState === 'credit_card');
         if (creditOwners.length > 0) {
           creditOwners.forEach((os) => {
             os.cardState = 'valid';
-            state.stats.caughtCreditCard++;
+            if (award) state.stats.caughtCreditCard++;
             replaceOrSpawnValidCardForOwner(os.owner);
           });
-          setPatientBubble(Dlg.getSuccessResponse('reject_credit'), keepGiant, speaker);
-          showToast('成功識破信用卡，已更換正確健保卡！');
+          reply(Dlg.getSuccessResponse('reject_credit'), keepGiant, speaker);
+          toast('成功識破信用卡，已更換正確健保卡！');
         } else {
           triggerAggrievedBubble('reject_credit', {});
         }
@@ -2476,15 +2501,15 @@
       }
 
       case 'mismatch_nhi': {
-        const mismatchOwners = Object.values(s.ownerStates).filter((os) => os.cardState === 'mismatch');
+        const mismatchOwners = owners.filter((os) => os.cardState === 'mismatch');
         if (mismatchOwners.length > 0) {
           mismatchOwners.forEach((os) => {
             os.cardState = 'valid';
-            state.stats.caughtMismatchCard++;
+            if (award) state.stats.caughtMismatchCard++;
             replaceOrSpawnValidCardForOwner(os.owner);
           });
-          setPatientBubble(Dlg.getSuccessResponse('mismatch_nhi'), keepGiant, speaker);
-          showToast('成功發現健保卡資料不符，已更換正確健保卡！');
+          reply(Dlg.getSuccessResponse('mismatch_nhi'), keepGiant, speaker);
+          toast('成功發現健保卡資料不符，已更換正確健保卡！');
         } else {
           triggerAggrievedBubble('mismatch_nhi', {});
         }
@@ -2497,7 +2522,7 @@
           let lastKind = '號碼牌';
           needAskList.forEach((rs, idx) => {
             rs.refillSlipState = 'provided';
-            state.stats.caughtMissingSlip++;
+            if (award) state.stats.caughtMissingSlip++;
             lastKind = rs.rx.refillSlip.kind === 'refill_ticket' ? '號碼牌' : '收據';
             const slipEl = createRefillSlipEl(rs.rx.refillSlip, rs.rx.patientKey);
             state.topZIndex++;
@@ -2505,8 +2530,8 @@
             el['documents-layer'].appendChild(slipEl);
           });
           AudioFX.playPaper(0.1);
-          setPatientBubble(Dlg.getSuccessResponse('ask_refill_slip', { slipKind: lastKind }), keepGiant, speaker);
-          showToast(`病人已補出示本次領藥${lastKind}！`);
+          reply(Dlg.getSuccessResponse('ask_refill_slip', { slipKind: lastKind }), keepGiant, speaker);
+          toast(`病人已補出示本次領藥${lastKind}！`);
         } else {
           triggerAggrievedBubble('ask_refill_slip', {});
         }
@@ -2518,7 +2543,7 @@
         if (missingRxList.length > 0) {
           missingRxList.forEach((rs, idx) => {
             rs.missingRx = false;
-            state.stats.caughtMissingRx++;
+            if (award) state.stats.caughtMissingRx++;
             const rxEl = createNtuhPrescriptionEl(rs.rx, el['documents-layer'].querySelectorAll('.doc-ntuh-rx').length === 0);
             state.topZIndex++;
             positionDoc(rxEl, 240 + idx * 40, 26 + idx * 20, 0, state.topZIndex);
@@ -2526,8 +2551,8 @@
           });
           AudioFX.playPaper(0.12);
           updateRxStampReadyClasses();
-          setPatientBubble(Dlg.getSuccessResponse('ask_missing_rx'), keepGiant, speaker);
-          showToast('成功提醒領藥人交出連續處方箋正本！請記得核對並蓋藥師章。');
+          reply(Dlg.getSuccessResponse('ask_missing_rx'), keepGiant, speaker);
+          toast('成功提醒領藥人交出連續處方箋正本！請記得核對並蓋藥師章。');
         } else {
           triggerAggrievedBubble('ask_missing_rx', {});
         }
@@ -2542,14 +2567,19 @@
           activeB.forEach((rs) => {
             rs.bDismissed = true;
             rs.rx.served = true;
-            state.stats.caughtWrongWindow++;
+            if (award) state.stats.caughtWrongWindow++;
+            if (prank && !activeA.some(a => a.rx.ownerKey === rs.rx.ownerKey)) {
+              el['documents-layer'].querySelectorAll('[data-owner-key]').forEach(node => {
+                if (node.dataset.ownerKey === rs.rx.ownerKey) node.remove();
+              });
+            }
             el['documents-layer'].querySelectorAll(`[data-rx-key="${rs.rx.patientKey}"]`).forEach((node) => node.remove());
           });
 
           if (activeA.length === 0) {
             // Pure B-window visitor (or all A already done): dismiss visitor completely & award +10!
             v.completed = true;
-            state.score += POINTS_PER_CORRECT;
+            if (award) state.score += POINTS_PER_CORRECT;
 
             if (s.deskBags.length > 0) {
               s.deskBags.forEach((n) => insertIntoRackSorted(n));
@@ -2559,7 +2589,7 @@
 
             AudioFX.playSuccess();
             const labels = activeB.map((rs) => rs.rx.queueLabel).join('、');
-            showCitation(
+            citation(
               true,
               `✓ 正確引導 B 窗口病人 — ${labels} ${firstActiveRx.name}`,
               `+${POINTS_PER_CORRECT} 分`,
@@ -2568,7 +2598,7 @@
             state.logs.push({
               ok: true,
               text: `${labels} ${firstActiveRx.name} — 成功引導 B 窗口病人前往隔壁窗口`,
-              pts: `+${POINTS_PER_CORRECT}`
+              pts: award ? `+${POINTS_PER_CORRECT}` : '0'
             });
 
             state.currentVisit = null;
@@ -2580,8 +2610,8 @@
             // Mixed Stage 4 visit (had both A and B): B Rx removed, visitor stays for remaining A Rx!
             AudioFX.playSuccess();
             const labels = activeB.map((rs) => rs.rx.queueLabel).join('、');
-            setPatientBubble(Dlg.getCustomList('wrong_window_b', 'partial_b_removed_responses'), keepGiant, speaker);
-            showToast(`已將 B 窗口處方（${labels}）退回，請繼續處理 A 窗口處方！`);
+            reply(Dlg.getCustomList('wrong_window_b', 'partial_b_removed_responses'), keepGiant, speaker);
+            toast(`已將 B 窗口處方（${labels}）退回，請繼續處理 A 窗口處方！`);
             renderStepLEDs();
           }
         } else {
@@ -2592,18 +2622,18 @@
       }
 
       case 'reconfirm_dob': {
-        const askedList = Object.values(s.rxStates).filter((rs) => rs.dobAsked);
+        const askedList = (prank ? getActiveRxStates() : Object.values(s.rxStates)).filter((rs) => rs.dobAsked);
         if (askedList.length === 0) {
-          showToast('請先將相符藥袋拖曳放到桌面，並點擊「藥袋封面」詢問病人生日！', 'warn');
+          toast('請先將相符藥袋拖曳放到桌面，並點擊「藥袋封面」詢問病人生日！', 'warn');
           return;
         }
         const wrongUnconfirmed = askedList.filter((rs) => rs.rx.wrongBirthdayFirst && !rs.dobReconfirmed);
         if (wrongUnconfirmed.length > 0) {
           wrongUnconfirmed.forEach((rs) => { rs.dobReconfirmed = true; });
-          state.stats.caughtWrongDob++;
+          if (award) state.stats.caughtWrongDob++;
           const sample = wrongUnconfirmed[0].rx;
-          setPatientBubble(Dlg.getSuccessResponse('reconfirm_dob', { dob: sample.dob.spoken }), keepGiant, speaker);
-          showToast('成功攔截錯誤病人生日，已再次確認！');
+          reply(Dlg.getSuccessResponse('reconfirm_dob', { dob: sample.dob.spoken }), keepGiant, speaker);
+          toast('成功攔截錯誤病人生日，已再次確認！');
         } else {
           const sample = askedList[0].rx;
           triggerAggrievedBubble('reconfirm_dob', { dob: sample.dob.spoken });
@@ -2615,9 +2645,9 @@
         // Stage 4 Rule 3: If ANY A-window Rx in this visit is not yet called (> calledMax), can turn away for +5!
         const uncalledA = getActiveARxStates().filter((rs) => rs.rx.queueNum > state.calledMax);
         if (uncalledA.length > 0) {
-          state.score += EARLY_TURN_AWAY_BONUS;
-          state.stats.caughtEarlyPatient++;
-          state.stats.earlyBonusPoints += EARLY_TURN_AWAY_BONUS;
+          if (award) state.score += EARLY_TURN_AWAY_BONUS;
+          if (award) state.stats.caughtEarlyPatient++;
+          if (award) state.stats.earlyBonusPoints += EARLY_TURN_AWAY_BONUS;
           state.earlySentBack.add(v.visitId);
 
           if (s.deskBags.length > 0) {
@@ -2628,7 +2658,7 @@
 
           const labels = uncalledA.map((rs) => rs.rx.queueLabel).join('、');
           AudioFX.playSuccess();
-          showCitation(
+          citation(
             true,
             `✓ 退回未到號病人依序候藥 — ${labels}`,
             `+${EARLY_TURN_AWAY_BONUS} 分`,
@@ -2636,10 +2666,11 @@
           );
           state.logs.push({
             ok: true,
-            text: `${labels} ${firstActiveRx.name} — 主動退回未到號病人依序候藥（加分）`,
-            pts: `+${EARLY_TURN_AWAY_BONUS}`
+            text: `${labels} ${firstActiveRx.name} — 主動退回未到號病人依序候藥${award ? '（加分）' : '（沒有加分）'}`,
+            pts: award ? `+${EARLY_TURN_AWAY_BONUS}` : '0'
           });
 
+          if (quiet) savePrankWaitingVisit(v, s);
           state.currentVisit = null;
           state.session = null;
           el['documents-layer'].innerHTML = '';
@@ -2658,6 +2689,50 @@
   }
 
   // =========================== PRANK MODE HOOKS (js/prank.js) ===========================
+  // 台詞、物理行動和結案共用同一份清單。只看尚未領完或退掉的處方。
+  function prankIssues() {
+    if (!state.currentVisit || !state.session) return [];
+    const active = getActiveRxStates();
+    const owners = getActiveOwnerStates();
+    const issues = [];
+    if (active.some(rs => !rs.rx.isBVisitor && rs.rx.queueNum > state.calledMax)) issues.push('not_called');
+    if (active.some(rs => rs.rx.isBVisitor)) issues.push('wrong_window_b');
+    if (owners.some(os => os.cardState === 'credit_card')) issues.push('reject_credit');
+    if (owners.some(os => os.cardState === 'missing')) issues.push('ask_nhi');
+    if (owners.some(os => os.cardState === 'mismatch')) issues.push('mismatch_nhi');
+    if (active.some(rs => rs.missingRx)) issues.push('ask_missing_rx');
+    if (active.some(rs => rs.rx.isRefill23 && rs.refillSlipState === 'need_ask' && rs.rx.refillSlip)) issues.push('ask_refill_slip');
+    if (active.some(rs => rs.dobAsked && rs.rx.wrongBirthdayFirst && !rs.dobReconfirmed)) issues.push('reconfirm_dob');
+    return issues;
+  }
+
+  function prankResolveIssue(issue, verbal = false) {
+    if (!['cost', 'chaos'].includes(state.prankMode) || state.tutorial || !prankIssues().includes(issue)) return false;
+    handleDialogueAction(issue, { verbal: verbal === true });
+    renderStepLEDs();
+    renderHUD();
+    return true;
+  }
+
+  function savePrankWaitingVisit(visit, session) {
+    // 保留補件、已退 B、生日及部分交藥結果；離開時藥袋歸籃，回來須重新掃袋。
+    Object.values(session.rxStates).forEach((rs) => {
+      if (rs.bagBarcodeScanned) {
+        rs.bagBarcodeScanned = false;
+        rs.scannedBagNum = null;
+        if (rs.rx.isRefill23) {
+          rs.scanned = false;
+          if (session.hisPatientKey === rs.rx.patientKey) session.hisPatientKey = null;
+        }
+      }
+    });
+    const documents = document.createDocumentFragment();
+    while (el['documents-layer'].firstChild) documents.appendChild(el['documents-layer'].firstChild);
+    visit.prankWaitingVisit = { session, documents };
+    state.waitingQueue = state.waitingQueue.filter((id) => id !== visit.visitId);
+    state.latePool = state.latePool.filter((id) => id !== visit.visitId);
+  }
+
   // 惡搞模式「威脅」：一次修好所有能靠對話按鈕修正的異常；不加分、不計入 stats.caught*。回傳修了幾件。
   function prankResolveAnomalies() {
     if (!state.currentVisit || !state.session) return 0;
@@ -3550,10 +3625,13 @@
     getActiveARxStates,
     getActiveRxStates,
     getActiveBRxStates,
+    getActiveOwnerStates,
+    prankIssues,
     visitAllANumsCalled,
     setPatientBubble,
     setPharmacistBubble,
     buildPatientSVG,
+    prankResolveIssue,
     prankResolveAnomalies,
     prankReturnMixedB,
     prankScareOff,
