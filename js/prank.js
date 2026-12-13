@@ -1042,6 +1042,7 @@
       comboCount = 0;
       clearPatientUI();
       if (key) {
+        document.querySelectorAll('.prank-up-leaving').forEach(node => node.remove());
         rollPersonaForPatient();
         const opening = R.echo || (cur.intimidated ? pick(INTIMIDATED_OPENS)
           : cur.emboldened && activeIssue() ? pick(EMBOLDENED_OPENS) : '');
@@ -1296,12 +1297,8 @@
     const fx = document.createElement('div');
     fx.id = 'prank-avatar-fx';
     fx.className = 'prank-avatar-fx';
-    fx.innerHTML =
-      '<svg class="prank-face" viewBox="0 0 76 76" aria-hidden="true">' +
-      '<path d="M23 29 L35 35 M53 29 L41 35" stroke="#3a1d16" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
-      '<path class="prank-nose" d="M35 42 C34 48 34 54 35.5 58 C37 54 37 48 36 42 Z M41 42 C40 48 40 54 41.5 58 C43 54 43 48 42 42 Z" fill="#c8141c"/>' +
-      '<circle class="prank-nose-drop" cx="35.5" cy="60" r="2.4" fill="#c8141c"/>' +
-      '</svg><span class="prank-vein" aria-hidden="true">💢</span><div class="prank-stars"></div>';
+    // 眉毛和鼻血由雙視角共用的臉部圖層負責，保留櫃台的命中特效。
+    fx.innerHTML = '<span class="prank-vein" aria-hidden="true">💢</span><div class="prank-stars"></div>';
     $('patient-avatar-wrap').appendChild(fx);
 
     const hit = document.createElement('button');
@@ -3079,7 +3076,7 @@
       img.addEventListener('error', useSvg);
       img.src = src;
       wrap.appendChild(img);
-      if (isFallback && (blooded || expr === 'bleeding')) {
+      if ((blooded && expr !== 'bleeding') || (isFallback && expr === 'bleeding')) {
         wrap.insertAdjacentHTML('beforeend', portraitNosebleedSVG());
       }
     } else {
@@ -3091,16 +3088,21 @@
   function refreshFace() {
     const box = $('prank-up-face');
     if (!box) return;
+    const desk = $('patient-portrait');
     const s = S();
     const v = s && s.currentVisit ? s.currentVisit.visual : null;
     const expr = v ? currentExpr() : null;
-    const sig = expr ? `${visitKey()}|${expr}|${cur.blooded}|${PRANK_FACES.length}` : '';
-    if (sig === faceSig) return;
+    const sig = expr ? [visitKey(), v.gender, v.elderly, v.glasses, v.mask, expr, cur.blooded, PRANK_FACES.length].join('|') : '';
+    // game.js 重繪窗口時會先放回預設 SVG。即使訪客不變也要接回漫畫頭像。
+    const mounted = desk.firstElementChild?.classList.contains('prank-up-facestack');
+    if (sig === faceSig && (expr ? mounted : !desk.firstChild)) return;
     faceSig = sig;
-    box.innerHTML = '';
+    for (const slot of [desk, box]) {
+      if (expr) slot.replaceChildren(buildFaceEl(v, expr, cur.blooded));
+      else slot.replaceChildren();
+    }
     box.dataset.expr = expr || '';
     $('prank-up').classList.toggle('is-empty', !expr);
-    if (expr) box.appendChild(buildFaceEl(v, expr, cur.blooded));
   }
 
   function syncUpBubbles() {
@@ -3213,7 +3215,12 @@
       if (n) n.addEventListener('click', onNavOther);
     });
 
-    bubbleObserver = new MutationObserver(() => { syncUpBubbles(); refreshFace(); });
+    bubbleObserver = new MutationObserver(() => {
+      syncUpBubbles();
+      if (visitKey() !== cur.key) sync();
+      else refreshFace();
+    });
+    bubbleObserver.observe($('patient-portrait'), { childList: true });
     ['bubble-patient', 'bubble-pharmacist'].forEach((id) => {
       bubbleObserver.observe($(id), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
     });
@@ -3246,6 +3253,12 @@
     window.removeEventListener('keydown', upKeyHandler);
     upKeyHandler = null;
     if (bubbleObserver) { bubbleObserver.disconnect(); bubbleObserver = null; }
+    document.querySelector('#patient-avatar-wrap .prank-up-leaving')?.remove();
+    const desk = $('patient-portrait');
+    if (desk.querySelector('.prank-up-facestack')) {
+      const visual = S()?.currentVisit?.visual;
+      desk.innerHTML = visual ? G().buildPatientSVG(visual) : '';
+    }
     ['nav-left', 'nav-center', 'nav-right'].forEach((id) => {
       const n = $(id);
       if (n) n.removeEventListener('click', onNavOther);
@@ -3382,7 +3395,8 @@
   }
 
   function showLeaving(v, blooded) {
-    const wrap = $('prank-up-facewrap');
+    // 離場時 game.js 已清空原本的立繪位置，在玩家目前看到的視角播放退場。
+    const wrap = upOpen ? $('prank-up-facewrap') : $('patient-avatar-wrap');
     if (!wrap || !v) return;
     const el = buildFaceEl(v, 'scared', blooded);
     el.classList.add('prank-up-leaving');
