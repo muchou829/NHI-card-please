@@ -220,7 +220,7 @@
           ['鋁棒揮起來特別清脆，這叫免費骨科轉診！', '我本來只是看感冒，被你球棒敲完真的要去骨科了！'],
           ['三振出局！下一個窗口請準備！', '誰准你拿球棒在藥局打擊練習的啦！'],
           ['講不聽對吧？這支球棒比衛教單好懂多了！', '看懂了看懂了！求你把球棒放下好不好！'],
-          ['全壘打牆就在候藥區後面，接好這支球棒！', '幹！球棒帶風聲揮過來，我假髮都要飛了！'],
+          ['全壘打牆就在候藥區後面，接好這支球棒！', '幹！球棒帶風聲揮過來，我魂都要飛了！'],
           ['櫃台底下藏球棒，這才叫台灣醫院防災演練！', '防災是防地震不是防病人啦！球棒收回去！'],
           ['一棒敲醒夢中人，這下知道幾號窗口了吧？', '知道啦！被球棒敲完連我阿公名字都想起來了！']
         ],
@@ -237,11 +237,11 @@
         alcohol: [
           ['本窗口免費清消，酒精不用錢！', '咳咳！要清消你噴桌子啊！'],
           ['75% 酒精，這下夠清醒了吧？', '清醒到眼淚都出來了！酒精收起來啦！'],
-          ['看你火氣這麼大，噴點 75% 酒精幫你降溫！', '酒精噴進眼睛超辣！我隱形眼鏡快融化了啦！'],
+          ['看你火氣這麼大，噴點 75% 酒精幫你降溫！', '酒精噴進眼睛超辣！我眼淚都快噴回去了啦！'],
           ['防疫從奧客做起，臉先清消三遍再講話！', '清消是噴手啦！誰拿酒精直接往病人臉上狂噴！'],
           ['嘴這麼臭，順便幫你噴兩下酒精除菌！', '咳咳咳！我吸了一大口酒精，等下開車酒測超標算你的！'],
           ['醫院酒精管夠，今天幫你做免費深層清消！', '不需要深層清消！你這根本是拿酒精當防狼噴霧！'],
-          ['這瓶 75% 酒精專門消滅各種無理取鬧！', '無理取鬧的是你吧！酒精全流進我口罩裡了啦！']
+          ['這瓶 75% 酒精專門消滅各種無理取鬧！', '無理取鬧的是你吧！阿嚏！酒精全噴進我鼻子裡了啦！']
         ],
         alcoholCombo: [
           ['流血了還附消毒服務，夠周到吧？', '鼻血是你弄的，消毒也你來，整套都給你賺！'],
@@ -338,7 +338,7 @@
       ['你慢慢揉眼睛，這筆眼部雷射諮詢費我自己扣。', '奇怪，我剛剛明明把東西放這的，眼睛花掉了嗎？'],
       ['眼前一片白最安全，白袍口袋順手進帳。', '誰在動我檯面上的東西？！我現在只看得到白光啦！'],
       ['這叫光學隱身術，學著點，收進口袋。', '怎麼有紙摩擦的聲音？藥師你剛剛在摸什麼？！'],
-      ['反正你現在也看不到，這張我先幫你保管到下班。', '我隱形眼鏡快掉出來了，桌上東西有沒有被風吹走啊？']
+      ['反正你現在也看不到，這張我先幫你保管到下班。', '我眼前還有一團紅光，桌上東西有沒有被風吹走啊？']
     ],
     stealUnnoticed: [
       '（低頭翻包包，完全沒注意到那隻手。）',
@@ -591,7 +591,7 @@
       },
       openings: [
         '母艦叫我採集兩種地球人的怪行。你先來一種？',
-        '觸角有訊號了！地球藥師，表演兩招讓我傳回火星。',
+        '條紋衫穿了還是被認出來！地球藥師，表演兩招讓我傳回火星。',
         '飛碟停紅線。地球人的發藥儀式，能不能快轉？'
       ]
     },
@@ -611,14 +611,14 @@
         hit: 'img/faces/cat-hit.png'
       },
       openings: [
-        '喵！（伸出胖爪把處方箋推到櫃台邊緣，直勾勾盯著你）',
+        '喵！（胖爪在櫃台邊緣試探了一下，直勾勾盯著你）',
         '喵嗚…（用看鏟屎官的鄙視眼神打量你）動作快點，本喵要午睡了。',
         '罐頭呢？誰要吞苦藥丸，沒附肉泥我等下就把藥籃全撥下架！',
         '喵！（面無表情盯你五秒）領藥還敢讓我等，你這個月罐頭扣一半。'
       ]
     },
     {
-      code: 'gangster',
+      code: 'gangster', adultMale: true,
       goal: '拚排場', helper: '兄弟', habit: 'family', backup: 'phone',
       hint: '開嘴砲就打電話烙阿明',
       birthday: '這天我兄弟每年都幫我慶生，', mixed: 'B 窗那張我自己喬，A 窗的你先辦啦！',
@@ -640,7 +640,7 @@
       ]
     },
     {
-      code: 'ghost',
+      code: 'ghost', adultMale: true,
       goal: '拚下班', helper: '加班同事', habit: 'security', backup: 'family',
       hint: '連用同一招兩次，刷退消氣、領加班費',
       birthday: '我報出生日期喔，別填到忌日那格。', mixed: 'B 窗那張我帶走，A 窗這張拜託這班結掉。',
@@ -656,12 +656,15 @@
       },
       openings: [
         '我加班加到往生，還差一張下班卡沒刷。',
-        '一聲上班，一聲下班。拜託，剛剛那個聲音讓我聽兩遍。',
+        '同一招來兩下，一下算上班、一下算下班。拜託了。',
         '額頭這張符別幫我撕掉，撕掉我就會開始加班幫你重整藥籃…',
         '主管說做到死就能走。你看，現在還在等他簽核。'
       ]
     }
   ];
+  // 兩張成年男性立繪對應本人處方。先決定是否出特殊訪客，再由相符的池子輪抽。
+  const SPECIAL_MEN = SPECIAL_CHARS.filter(role => role.adultMale);
+  const SPECIAL_OTHERS = SPECIAL_CHARS.filter(role => !role.adultMale);
   const HIT_FACE_MS = 450;
 
   const C = PRANK_CONFIG;
@@ -1261,12 +1264,16 @@
     '這演技…不對這服務態度根本滿分！',
     '直播主臉腫得跟麵龜一樣哈哈哈哈'
   ];
+  const FAMILY_FIRST_TICK = [
+    '阿明：{kin}，你站後面，我幫你盯著這數藥的！',
+    '阿明：{kin}，剛才哪句最嗆？我幫你嗆回去！',
+    '阿明：{kin}，不用怕，這窗我陪你耗！'
+  ];
   const FAMILY_TICK_DANMAKU = [
     '阿明：我還在這裡等你道歉喔！',
     '阿明：當我塑膠喔？快點出來面對！',
     '阿明：我平常重訓深蹲兩百，你想清楚喔！',
     '阿明：發個藥這麼囂張，信不信我天天來掛號！',
-    '阿明：{kin}，你站後面，我幫你盯著這數藥的！',
     '阿明：墨鏡拿下來你會怕啦，快道歉！',
     '阿明：我樓下還停兩台車的朋友在等喔！',
     '阿明：這窗口誰管的？叫你們主任下來講！'
@@ -1412,13 +1419,13 @@
       steals: 0, stealCash: 0, caught: 0, stash: 0,
       combos: 0, politeActs: 0, rudeActs: 0, brokenCount: 0, lootDrops: 0,
       disputesCountered: 0, bribes: 0,
-      complaint: 0, over: false, crowdWins: 0, tips: 0, echo: '',
+      complaint: 0, over: false, crowdWins: 0, tips: 0, echo: null,
       weaponHits: { fist: 0, bat: 0, backscratcher: 0, alcohol: 0, stapler: 0, scanner: 0 }
     };
   }
   function freshPatient(key) {
     return {
-      key, hits: 0, anger: 0, disputed: false, blooded: false,
+      key, hits: 0, bonks: 0, anger: 0, disputed: false, blooded: false,
       splats: 0, upSplats: 0, muteUntil: 0, blindUntil: 0,
       persona: 'cooperative', profile: null, resolve: 0, maxResolve: 0,
       broken: false, droppedLoot: false, intimidated: false, emboldened: false,
@@ -1537,7 +1544,8 @@
     const stateLabel = cur.broken ? '🏳️ 已屈服' : (cur.intimidated ? '😨 嚇到發抖' : meta.label);
     const p = cur.profile;
     const characterLabel = p ? `${stateLabel}・${cur.specialFace?.goal || MOTIVES[p.motive].label}` : stateLabel;
-    const details = cur.specialFace ? cur.specialFace.hint + (cur.signature.used ? '（已發動）' : '')
+    const details = cur.specialFace ? cur.specialFace.hint +
+      (cur.signature.used ? '（已發動）' : cur.disputed ? '（本次已錯過）' : '（首場糾紛前有效）')
       : p ? `平常會${HELP[p.habit].label}，最受不了${TRIGGERS[p.trigger]}。` : '';
     for (const btn of document.querySelectorAll('#dialogue-bar .dlg-btn')) {
       btn.classList.toggle('prank-ready', !!iss && cur.broken && btn.dataset.action === iss);
@@ -1823,12 +1831,13 @@
         document.querySelectorAll('.prank-up-leaving').forEach(node => node.remove());
         rollPersonaForPatient();
         rollSpecialCharForPatient();
-        const opening = R.echo || (cur.intimidated ? pick(INTIMIDATED_OPENS)
+        const echo = R.echo;
+        R.echo = null;
+        const opening = echo?.line || (cur.intimidated ? pick(INTIMIDATED_OPENS)
           : cur.emboldened && activeIssue() ? pick(EMBOLDENED_OPENS)
           : Story.character.opening(cur.profile, cur.persona, pick));
-        R.echo = '';
         const bubble = $('bubble-patient-text').textContent;
-        if (cur.specialFace) patientSay(pick(cur.specialFace.openings));
+        if (cur.specialFace) patientSay((echo && specialEvents().echoes[echo.key]) || pick(cur.specialFace.openings));
         else if (opening) queueEventCue(140, () => {
           if (!cur.specialFace && !cur.story.actions && !cur.anger && !cur.activeDispute && !$('bubble-pharmacist-text').textContent
             && $('bubble-patient-text').textContent === bubble) patientSay(opening);
@@ -2683,10 +2692,7 @@
   function clearLiveDispute(reason) {
     if (reason && cur.activeDispute) {
       const kind = cur.activeDispute.kind;
-      Story.closed(cur.story, kind, reason);
-      R.echo = kind === 'family' && reason === 'interrupt'
-        ? '剛剛那支手機飛過來，我差點順手幫忙接了。'
-        : Story.scenes[kind].echo;
+      R.echo = Story.closed(cur.story, kind, reason, cur.activeDispute.stage);
       renderStory();
     }
     cur.activeDispute = null;
@@ -2816,6 +2822,8 @@
       if (d.stage === 'dialing' && now >= d.endAt) {
         d.stage = 'arrived';
         d.lastTick = now;
+        cur.story.caption = (cur.specialFace?.helper || '家屬') + '阿明到場，衝到窗口助陣！';
+        renderStory();
         // 家屬衝進窗口：頑固值 +2，雙倍壓力
         if (activeIssue()) {
           cur.broken = false;
@@ -2829,7 +2837,8 @@
       } else if (d.stage === 'arrived' && now - d.lastTick >= C.familyTickMs) {
         d.lastTick = now;
         addComplaint(C.familyTickComplaint);
-        spawnDanmaku(pick(FAMILY_TICK_DANMAKU), 'viral');
+        spawnDanmaku(pick(d.greeted ? FAMILY_TICK_DANMAKU : FAMILY_FIRST_TICK), 'viral');
+        d.greeted = true;
         checkOver();
       }
     } else if (d.kind === 'phone') {
@@ -3048,10 +3057,16 @@
       R.tips += C.ghostOvertime;
       updateStash();
       bouncePocket();
-      refreshFace();
       s.caption = `👻 刷退消氣，加班費 +$${C.ghostOvertime}`;
     } else return;
     sig.used = true;
+    if (role.code === 'ghost') {
+      if (!isMutedNow() && !S().session?.aggrieved) {
+        $('bubble-patient-speaker').textContent = role.speaker;
+        syncUpBubbles();
+      }
+      refreshFace();
+    }
     renderPersonaUI();
   }
 
@@ -3128,6 +3143,7 @@
     sfx('playError');
     if (!encore) addComplaint(C.dispute);
     startLiveDispute(ev.kind);
+    if (cur.specialFace) renderPersonaUI();
   }
 
   function checkDispute(force, inMove = false) {
@@ -3253,7 +3269,12 @@
 
     // 連擊計數
     const now = prankNow();
-    comboCount = (now - lastComboTime < 1800) ? comboCount + 1 : 1;
+    const rapid = now - lastComboTime < 1800;
+    comboCount = rapid ? comboCount + 1 : 1;
+    // 混招總數仍算 COMBO，搥背棒的連敲只算相鄰的同招。
+    if (selectedWeapon === 'backscratcher') {
+      cur.bonks = rapid && cur.story.last === selectedWeapon ? cur.bonks + 1 : 1;
+    }
     lastComboTime = now;
 
     const hadDispute = !!cur.activeDispute;
@@ -3285,9 +3306,9 @@
       const firstBlood = registerHit('punch', { hitPower: 1, complaintGain: C.backscratcher, angerGain: C.backscratcherAnger, dir: knockDir });
       if (mutedCombo) {
         R.combos++;
-        showComboBadge(tx, ty, `🪵 靜音打地鼠 x${comboCount}!`);
-      } else if (comboCount >= 3) {
-        showComboBadge(tx, ty, `🪵 叩叩連敲 x${comboCount}!`);
+        showComboBadge(tx, ty, `🪵 靜音打地鼠 x${cur.bonks}!`);
+      } else if (cur.bonks >= 3) {
+        showComboBadge(tx, ty, `🪵 叩叩連敲 x${cur.bonks}!`);
       }
       reaction = hitLine(response, firstBlood);
       checkDispute(isCost() && firstBlood, true);
@@ -3938,7 +3959,9 @@
     const cfg = G() && G().config;
     // 自動測試常用 zeroAnomalies（全異常率歸零），保留預設人類 4 角色確定性
     if (cfg && cfg.testMode && cfg.missingCardRate === 0 && cfg.creditCardRate === 0 && cfg.mismatchCardRate === 0) return;
-    if (Math.random() < C.specialCharRate) cur.specialFace = pick(SPECIAL_CHARS);
+    if (Math.random() < C.specialCharRate) {
+      cur.specialFace = pick(v.gender === 'M' && v.elderly === false ? SPECIAL_MEN : SPECIAL_OTHERS);
+    }
   }
   function setSpecialChar(code) {
     const s = S();

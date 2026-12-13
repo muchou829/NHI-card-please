@@ -6,17 +6,32 @@
     phone: {
       cues: ['聊天室開始刷「再一次」', '直播主把麥克風遞給你'],
       end: '聊天室全在點你的台，直播主氣到關台！',
+      echoes: {
+        interrupt: '怎麼突然斷訊？我只好從聊天室跑來現場看了。',
+        act: '我在聊天室看你笑得那麼親切，怎麼一關鏡頭就變臉了？'
+      },
       echo: '藥師，我剛才在聊天室有送愛心，你有看到嗎？'
     },
     family: {
       cues: ['後面整排湊過來聽電話', '阿明在電話那頭喊安可'],
       arrived: ['阿明放下拳頭，湊到前排看戲', '阿明轉身跟大家一起喊'],
       end: '阿明倒戈了！他要排隊拿你的簽名！',
+      dialEnd: '阿明在電話那頭喊到燒聲，說下回再來，自己掛了！',
+      echoes: {
+        interrupt: '剛剛那支手機飛過來，我差點順手幫忙接了。',
+        defeat: '剛才飛出去那個阿明，進來的時候也這麼快嗎？',
+        bribe: '剛才保全架走阿明，怎麼還順手把錢塞進口袋？',
+        dialing: '你們擴音開好大，連阿明掛電話那聲嘟我都聽到了。'
+      },
       echo: '剛才那個阿明叫我幫他排，他說要看第二場。'
     },
     security: {
       cues: ['保全的嘴角失守了', '保全把哨子當麥克風'],
       end: '保全笑到吹不出聲，跑去隔壁講給同事聽！',
+      echoes: {
+        bribe: '保全剛收完錢就叫我排好，這裡排隊也要付費嗎？',
+        timeout: '保全才剛巡到隔壁，我現在靠近窗口安全嗎？'
+      },
       echo: '樓下保全叫我上來，說這一窗有現場表演。'
     }
   };
@@ -194,13 +209,17 @@
     s.caption = ['觀眾入席', '全場等你接招', '加開一場'][Math.min(s.round - 1, 2)];
   }
 
-  function closed(s, kind, how) {
+  function closed(s, kind, how, stage) {
     s.lastEvent = kind;
     s.finish = how;
     s.beat = 0;
     s.mix = false;
     s.cue = how === 'act' ? 'taunt' : 'slam';
     s.caption = how === 'act' ? '鏡頭關了，換你開嗆' : '後面那排還想看';
+    const scene = scenes[kind];
+    const byPhone = kind === 'family' && stage === 'dialing' && how === 'crowd';
+    const ending = byPhone ? 'dialing' : how;
+    return { key: kind + '_' + ending, line: scene.echoes[ending] || scene.echo };
   }
 
   // 舊事件交給反制收掉時，這一招只結算一次，不再計入下一場。
@@ -220,7 +239,7 @@
       s.beat += followed && changed && s.beat ? 2 : 1;
       if (s.beat >= threshold) {
         result.award = true;
-        result.line = scene.end;
+        result.line = live.stage === 'dialing' ? scene.dialEnd : scene.end;
       } else {
         s.caption = cues[Math.min(s.beat - 1, cues.length - 1)];
         s.cue = act === 'slam' ? 'taunt' : 'slam';
