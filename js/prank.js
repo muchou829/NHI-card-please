@@ -1560,7 +1560,10 @@
       const b = $(id);
       if (!b) return;
       b.classList.toggle('is-rude', rude);
-      b.textContent = rude ? '😈 惡質藥師' : '😇 客氣藥師';
+      b.textContent = rude ? '😈 嘴臭藥師' : '😇 客氣藥師';
+      const key = document.createElement('kbd');
+      key.textContent = 'Tab';
+      b.appendChild(key);
     });
     document.querySelectorAll('#dialogue-bar .dlg-btn').forEach((b) => {
       if (!origDlgText.has(b)) origDlgText.set(b, b.textContent);
@@ -1869,7 +1872,7 @@
         upBar.querySelectorAll('.prank-up-btn').forEach((b) => { b.disabled = !ok; });
         upBar.querySelectorAll('.prank-item').forEach((n) => n.classList.toggle('prank-item-off', !ok));
       }
-      if (upOpen && (!s || !s.started || s.paused || s.finished || modalOpen())) exitUp();
+      if (upOpen && !$('prank-guide')?.open && (!s || !s.started || s.paused || s.finished || modalOpen())) exitUp();
     }
     syncStatusTags();
     tickLiveDispute();
@@ -2014,7 +2017,7 @@
     }
   }
   function onRightClickClearWeapon(ev) {
-    if (mode() === 'off' || selectedWeapon === 'fist') return;
+    if (mode() === 'off' || selectedWeapon === 'fist' || $('prank-guide')?.open) return;
     if (ev.target && ev.target.closest && ev.target.closest('.player-pharm-stamp')) return;
     if (upOpen || (ev.target && ev.target.closest && ev.target.closest('#window-glass, #prank-up'))) {
       ev.preventDefault();
@@ -2037,7 +2040,93 @@
   let activeDraggedDom = null;
   let bannerTimer = null;
 
+  function toolTips() {
+    return {
+      fist: '點左臉或右臉切換方向。連點累積連擊。',
+      bat: '重擊一次算 ' + C.batHitPower + ' 下。出手很快，客訴也漲得快。',
+      backscratcher: '連敲三下看連擊。先靜音再敲，觸發「靜音打地鼠」。',
+      alcohol: '看到鼻血再按，觸發「專業消毒」。同一位首次連招可抵 ' + C.firstComboRelief + ' 點客訴。',
+      stapler: '讓對方靜音 ' + C.stapleMuteMs / 1000 + ' 秒，改用舉牌回嘴。也能點破委屈大對話框。',
+      scanner: '病人揉眼 ' + C.laserBlindMs / 1000 + ' 秒。這時把錢或卡拖進白袍口袋，會觸發「趁瞎行竊」。'
+    };
+  }
+
+  // 選單、窗口和特寫共用手冊。只恢復由這次開啟暫停的遊戲。
+  function openGuide() {
+    const s = S();
+    if (!s || $('prank-guide') || s.draggingDoc || ghost) return;
+    const playing = built && s.started && !s.paused && !s.finished && !modalOpen();
+    const book = document.createElement('dialog');
+    book.id = 'prank-guide';
+    book.setAttribute('aria-labelledby', 'prank-guide-title');
+    const tips = toolTips();
+    book.innerHTML = `
+      <header>
+        <h2 id="prank-guide-title">惡搞教學</h2>
+        <form method="dialog"><button type="submit">${playing ? '繼續遊戲' : '回到選單'} <kbd>Esc</kbd></button></form>
+      </header>
+      <nav aria-label="教學章節">
+        <button type="button" autofocus>操作入門</button>
+        <button type="button">道具圖鑑</button>
+        <button type="button">糾紛與客訴</button>
+      </nav>
+      <section>
+        <h3><kbd>Tab</kbd> 客氣藥師 ⇄ 嘴臭藥師</h3>
+        <p>按一下換口氣，櫃台的指正按鈕也會換台詞。再按一次就切回來。也可以直接點藥師按鈕。</p>
+        <dl>
+          <dt><kbd>W</kbd> ↑　<kbd>S</kbd> ↓</dt><dd>抬頭看病人，或低頭回櫃台。兩邊都能點人出手。</dd>
+          <dt><kbd>A</kbd> ←　<kbd>D</kbd> →</dt><dd>在櫃台左右切換藥籃、窗口、叫號機。滾輪也能切換。</dd>
+          <dt><kbd>1</kbd> ～ <kbd>6</kbd></dt><dd>選好道具再點病人。在病人區按滑鼠右鍵回到徒手。</dd>
+          <dt><kbd>?</kbd></dt><dd>暫停看教學。按 Esc 關閉，回到剛才的視角。</dd>
+        </dl>
+        <aside><strong>試一輪　插隊仔來了</strong>
+          <p>先在櫃台指正「未到號」，等他回嘴，再拍桌或丟紙團。看性格旁的頑固格，換招多消一格，重複出招也能收尾。退回候藥的人，叫到號才會再來。</p>
+        </aside>
+      </section>
+      <section hidden>
+        <div class="pg-tools">${WEAPONS.map(w => `<article><strong><kbd>${w.key}</kbd>${w.svg}${w.name}</strong><p>${tips[w.id]}</p></article>`).join('')}</div>
+        <aside><strong>隨手丟</strong>
+          <div class="pg-items">${ITEMS.map(it => `<span>${it.svg}${it.name}</span>`).join('')}</div>
+          <p>櫃台拖到病人身上放開，或往上快甩。特寫時直接點道具就能連丟。桌上的雜物也能上甩，往左右甩則是清桌。</p>
+        </aside>
+      </section>
+      <section hidden>
+        <h3>純搞笑照樣會吵，有代價多了客訴條</h3>
+        <p>有代價模式累積到 ${C.complaintMax} 點就得見院長。用正確指正鍵收尾照常計分，改用動作或嗆聲收尾可抵最多 ${C.conflictRelief} 點客訴，沒有指正分。兩種模式都要照常核對發藥。</p>
+        <dl>
+          <dt>打電話烙人</dt><dd>趁撥號時丟紙團打斷。阿明到了可以直接點他，或花私房錢請保全架走。</dd>
+          <dt>開直播</dt><dd>點「裝無辜」切回客氣，或丟道具中斷直播。炎上後當眾動手會多算客訴。</dd>
+          <dt>保全盯場</dt><dd>「再鬧叫保全」是放話。保全真的到場時，可以等他離開，或花 $${C.bribeCost} 請他接管排隊。</dd>
+        </dl>
+        <aside><strong>白袍口袋</strong><p>回櫃台，把鈔票或信用卡拖進口袋賺私房錢，小心被抓包。有代價模式客訴達 ${C.bobaMinComplaint} 且存夠 $${C.bobaCost}，窗口有人時就能請督導喝珍奶，消掉 ${C.bobaRelief} 點。</p></aside>
+      </section>`;
+    const buttons = book.querySelectorAll('nav button');
+    const pages = book.querySelectorAll('section');
+    const select = i => {
+      buttons.forEach((b, j) => b.setAttribute('aria-pressed', j === i ? 'true' : 'false'));
+      pages.forEach((p, j) => { p.hidden = j !== i; });
+      book.scrollTop = 0;
+    };
+    buttons.forEach((b, i) => b.addEventListener('click', () => select(i)));
+    select(0);
+    document.body.appendChild(book);
+    if (playing) {
+      s.paused = true;
+      s.keys.left = s.keys.right = false;
+      prankNow();
+    }
+    book.addEventListener('close', () => {
+      book.remove();
+      if (playing && s.started && !s.finished && !modalOpen()) {
+        s.paused = false;
+        sync();
+      }
+    }, { once: true });
+    book.showModal();
+  }
+
   function buildWeaponBar(idPrefix) {
+    const tips = toolTips();
     const wrap = document.createElement('div');
     wrap.id = idPrefix + '-weapons';
     wrap.className = 'prank-weapons';
@@ -2046,8 +2135,8 @@
       b.type = 'button';
       b.className = 'prank-wbtn' + (w.id === selectedWeapon ? ' active' : '');
       b.dataset.weapon = w.id;
-      b.title = `${w.name}（快捷鍵 ${w.key}）`;
-      b.innerHTML = w.svg + `<span>${w.name}</span>`;
+      b.title = `${w.key}　${w.name}｜${tips[w.id]}`;
+      b.innerHTML = w.svg + `<span>${w.name}</span><kbd>${w.key}</kbd>`;
       b.addEventListener('mousedown', (ev) => ev.preventDefault());
       b.addEventListener('click', () => {
         sfx('playClick');
@@ -2118,7 +2207,7 @@
     stanceBtn.id = 'prank-stance-btn';
     stanceBtn.type = 'button';
     stanceBtn.className = 'prank-stance-btn';
-    stanceBtn.title = '切換客氣／惡質藥師（快捷鍵 Tab）';
+    stanceBtn.title = 'Tab 切換客氣／嘴臭藥師，指正按鈕也會換台詞';
     stanceBtn.addEventListener('mousedown', (ev) => ev.preventDefault());
     stanceBtn.addEventListener('click', () => {
       sfx('playClick');
@@ -2177,10 +2266,13 @@
     $('window-glass').appendChild(blood);
 
     // 標題列小標記
-    const badge = document.createElement('span');
+    const badge = document.createElement('button');
+    badge.type = 'button';
+    badge.title = '按 ? 查看操作、道具和糾紛';
+    badge.addEventListener('click', openGuide);
     badge.id = 'hud-prank-badge';
     badge.className = 'test-mode-badge prank-mode-badge';
-    badge.textContent = '惡搞';
+    badge.textContent = '惡搞教學';
     const testBadge = $('hud-test-badge');
     testBadge.parentNode.insertBefore(badge, testBadge.nextSibling);
 
@@ -4140,12 +4232,31 @@
     const pdSig = global.PharmacyPaperdoll && cur.look ? global.PharmacyPaperdoll.signature(pickFace(v)?.code, cur.look) : '';
     const sig = expr ? [visitKey(), v.gender, v.elderly, v.glasses, v.mask, cur.specialFace ? cur.specialFace.code : '', pdSig, expr, cur.blooded, PRANK_FACES.length].join('|') : '';
     // game.js 重繪窗口時會先放回預設 SVG。即使訪客不變也要接回漫畫頭像。
-    const mounted = desk.firstElementChild?.classList.contains('prank-up-facestack');
-    if (sig === faceSig && (expr ? mounted : !desk.firstChild)) return;
+    const slots = [desk, box];
+    const mounted = slot => slot.firstElementChild?.matches('.prank-up-facestack')
+      && slot.querySelector('.prank-up-img, .prank-up-base');
+    if (sig === faceSig && slots.every(slot => expr ? mounted(slot) : !slot.firstChild)) return;
     faceSig = sig;
-    for (const slot of [desk, box]) {
-      if (expr) slot.replaceChildren(buildFaceEl(v, expr, cur.blooded));
-      else slot.replaceChildren();
+    for (const slot of slots) {
+      if (!expr) {
+        slot.replaceChildren();
+        continue;
+      }
+      const old = slot.firstElementChild;
+      const next = buildFaceEl(v, expr, cur.blooded);
+      next.dataset.visit = visitKey();
+      const img = next.querySelector('.prank-up-img');
+      // 同一人換表情時先保留已畫好的整張臉。慢到的受擊圖不能蓋掉後續表情或下一位。
+      if (img && mounted(slot) && old.dataset.visit === next.dataset.visit) {
+        const swap = () => {
+          if (slot.isConnected && faceSig === sig && slot.firstElementChild === old) slot.replaceChildren(next);
+        };
+        // buildFaceEl 已先註冊失敗時的 SVG 備援。
+        img.addEventListener('error', swap, { once: true });
+        const ready = () => img.decode ? img.decode().then(swap, swap) : swap();
+        if (img.complete && img.naturalWidth) ready();
+        else img.addEventListener('load', ready, { once: true });
+      } else slot.replaceChildren(next);
     }
     box.dataset.expr = expr || '';
     $('prank-up').classList.toggle('is-empty', !expr);
@@ -4202,7 +4313,7 @@
     upStance.id = 'prank-up-stance-btn';
     upStance.type = 'button';
     upStance.className = 'prank-stance-btn';
-    upStance.title = '切換客氣／惡質藥師（快捷鍵 Tab）';
+    upStance.title = $('prank-stance-btn').title;
     upStance.addEventListener('mousedown', (ev) => ev.preventDefault());
     upStance.addEventListener('click', () => {
       sfx('playClick');
@@ -4267,6 +4378,7 @@
       else refreshFace();
     });
     bubbleObserver.observe($('patient-portrait'), { childList: true });
+    bubbleObserver.observe($('prank-up-face'), { childList: true });
     ['bubble-patient', 'bubble-pharmacist'].forEach((id) => {
       bubbleObserver.observe($(id), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
     });
@@ -4276,8 +4388,15 @@
       if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       const k = ev.key;
+      if (!S()?.started || S().paused || S().finished || modalOpen() || $('prank-guide')?.open) return;
+      if (k === '?') {
+        ev.preventDefault();
+        openGuide();
+        return;
+      }
       if (k === 'Tab') {
         ev.preventDefault();
+        if (ev.repeat) return;
         sfx('playClick');
         setStance(stance === 'rude' ? 'polite' : 'rude');
       } else if (k === 'w' || k === 'W' || k === 'ArrowUp') { if (enterUp()) ev.preventDefault(); }
@@ -4448,7 +4567,13 @@
     el.classList.add('prank-up-leaving');
     wrap.appendChild(el);
     const a = anim(el, [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(60%)', opacity: 0 }], { duration: 600, easing: 'ease-in' });
-    if (a) a.onfinish = () => el.remove(); else setTimeout(() => el.remove(), 600);
+    const finish = () => {
+      if (!el.isConnected) return;
+      el.remove();
+      // 退場演完再回櫃台。已換人、切到旁邊或重新開局時不搶鏡頭。
+      if (upOpen && wrap.id === 'prank-up-facewrap' && !visitKey()) exitUp();
+    };
+    if (a) a.onfinish = finish; else setTimeout(finish, 600);
   }
 
   // ================================================================ 虛構院名（惡搞模式）
@@ -4540,6 +4665,12 @@
   function initPicker() {
     const picker = $('prank-mode-picker');
     if (!picker) return;
+    const how = document.createElement('button');
+    how.type = 'button';
+    how.id = 'prank-guide-start';
+    how.textContent = '惡搞教學';
+    how.addEventListener('click', openGuide);
+    picker.appendChild(how);
     let saved = 'off';
     try { saved = global.localStorage.getItem(STORAGE_KEY) || 'off'; } catch (e) { saved = 'off'; }
     if (saved !== 'cost' && saved !== 'chaos') saved = 'off';

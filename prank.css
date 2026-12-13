@@ -2,10 +2,14 @@
 
 /* ---------- 開始畫面的模式選擇 ---------- */
 .prank-mode-picker {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   margin-top: 10px;
 }
 .prank-mode-picker.hidden { display: none !important; }
+.prank-quick, .prank-rule { display: none; }
+#prank-mode-picker:not(.hidden):has(:is(#pick-prank-cost, #pick-prank-chaos).active) ~ * .regular-rule { display: none; }
+#prank-mode-picker:not(.hidden):has(:is(#pick-prank-cost, #pick-prank-chaos).active) ~ * .prank-rule { display: list-item; }
+#prank-mode-picker:not(.hidden):has(:is(#pick-prank-cost, #pick-prank-chaos).active) ~ * .prank-quick { display: inline; }
 .prank-mode-picker .stage-pick-btn { align-items: center; padding: 9px 12px; }
 .prank-mode-picker .stage-pick-btn[data-prank-mode="cost"].active {
   border-color: #b4532a;
@@ -41,7 +45,80 @@ body.prank-on .edge-zone.edge-wide:hover { background: rgba(23, 107, 99, 0.26); 
 body.prank-on .edge-zone.edge-wide.at-limit { opacity: 0.14; pointer-events: none; }
 
 /* ---------- 標題列 ---------- */
-.prank-mode-badge { background: #b3261e; }
+.prank-mode-badge, #prank-guide-start {
+  border: 1px solid #ffd070;
+  color: #fff;
+  background: #a1241c;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.prank-mode-badge { padding: 3px 6px; font-size: 11px; }
+#prank-guide-start { padding: 6px 14px; font-size: 14px; font-weight: 900; border-radius: 9px; }
+.prank-mode-badge:hover, #prank-guide-start:hover { background: #c33122; }
+.prank-stance-btn kbd, .prank-wbtn kbd, #prank-guide kbd {
+  display: inline-block;
+  font: 800 0.9em/1.3 system-ui, sans-serif;
+  padding: 0 4px;
+  border: 1px solid;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  vertical-align: 1px;
+}
+.prank-stance-btn kbd { margin-left: 5px; }
+.prank-wbtn kbd { color: #ffdc91; }
+@media (max-width: 1350px) {
+  .prank-up-bar .prank-wbtn { padding-inline: 4px; gap: 2px; }
+  .prank-up-bar .prank-up-item { width: 34px; height: 34px; }
+}
+#prank-guide {
+  width: min(704px, 94vw);
+  max-height: 92vh;
+  padding: 0;
+  margin: auto;
+  border: none;
+  border-radius: 16px;
+  color: #1d343b;
+  background: #fffef9;
+  box-shadow: 0 25px 80px #001f2c66;
+  font-size: 15px;
+  line-height: 1.6;
+  overscroll-behavior: contain;
+}
+#prank-guide::backdrop { background: #071a24a8; overflow: hidden; overscroll-behavior: contain; }
+#prank-guide header, #prank-guide nav, #prank-guide article strong, .pg-items, .pg-items span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#prank-guide header { justify-content: space-between; padding: 13px 22px; color: white; background: #154941; }
+#prank-guide h2 { font-size: 21px; margin: 0; }
+#prank-guide button { font: inherit; font-weight: 800; color: inherit; cursor: pointer; background: transparent; }
+#prank-guide header button { font-size: 14px; padding: 5px 10px; border: 1px solid #a0c6bd; border-radius: 8px; }
+#prank-guide header button:hover { background: #ffffff25; }
+#prank-guide nav { background: #eaf2ef; gap: 0; }
+#prank-guide nav button { flex: 1; padding: 10px 2px; border: 0; border-bottom: 3px solid transparent; }
+#prank-guide nav button[aria-pressed="true"] { color: #972417; border-color: #b62b1d; background: #fffef9; }
+#prank-guide nav button:hover { background: #fff; }
+#prank-guide button:focus-visible { outline: 3px solid #e59312; outline-offset: -4px; }
+#prank-guide section { padding: 20px 24px 24px; }
+#prank-guide h3 { margin: 0; font-size: 18px; color: #a3291d; }
+#prank-guide p { margin: 5px 0 0; }
+#prank-guide dl, .pg-tools { display: grid; grid-template-columns: auto 1fr; gap: 0 16px; }
+#prank-guide dl { margin: 15px 0 0; }
+#prank-guide dt, #prank-guide dd { margin: 0; padding: 9px 0; border-top: 1px solid #dae4e1; }
+#prank-guide dt, #prank-guide article strong { color: #126354; font-weight: 900; }
+#prank-guide aside { background: #fff1d6; border-left: 4px solid #e49d22; border-radius: 6px; padding: 10px 14px; margin-top: 14px; }
+#prank-guide aside strong { color: #814011; }
+.pg-tools { grid-template-columns: repeat(2, 1fr); gap: 14px 22px; }
+.pg-tools article p, .pg-items { font-size: 14px; }
+#prank-guide svg { width: 26px; height: 26px; }
+.pg-items { flex-wrap: wrap; margin: 6px 0; gap: 8px 20px; font-weight: 800; }
+@media (max-width: 600px) {
+  .pg-tools, #prank-guide dl { grid-template-columns: 1fr; }
+  #prank-guide dd { padding-top: 0; border-top: none; }
+  .prank-mode-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .prank-complaint { background: rgba(179, 38, 30, 0.22); border-color: rgba(240, 110, 100, 0.5); }
 .prank-complaint .stat-val { color: #ffb4ab; }
 .prank-complaint.prank-complaint-hot { background: rgba(179, 38, 30, 0.55); }

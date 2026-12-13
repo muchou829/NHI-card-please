@@ -341,11 +341,14 @@
 
   function populateRulesModal() {
     const st = state.currentStage;
+    // 時段三、四的惡搞計分說明與開場共用，避免誤以為第一次指正就能退場。
+    const prankRule = state.prankMode !== 'off' && !state.tutorial
+      ? el[`briefing-stage-${st}-info`]?.querySelector('.prank-rule')?.innerHTML : '';
     if (st === 4) {
       el['rules-modal-title'].textContent = '時段四（關卡四）一次複數處方守則';
       el['rules-modal-list'].innerHTML = `
         <li><strong>一次 2～3 張處方箋</strong>：混雜一般箋與連續處方箋，90% 同一人、10% 不同家人（可能漏拿健保卡或放錯健保卡），窗口也不一定全為 A。</li>
-        <li><strong>任一張號碼未到即可退走加分（+5 分）</strong>：只要組內任一張 A 窗口號碼尚未到號，點「您的號碼尚未到號，請稍候」即可加分退走。</li>
+        <li>${prankRule || '<strong>任一張號碼未到即可退走加分（+5 分）</strong>：只要組內任一張 A 窗口號碼尚未到號，點「您的號碼尚未到號，請稍候」即可加分退走。'}</li>
         <li><strong>5% 異常整齊疊放</strong>：第一張下方可能藏著第 2、3 張處方箋！只發第一包時不扣分，但領藥人會留在窗口用<strong>超大對話框</strong>瘋狂質問直到全數發完。</li>
         <li><strong>計分與中止</strong>：漏發組內處方<strong>倒扣 5 分</strong>；未蓋章倒扣 5 分；若同一病人<strong>同時有需收下與需歸還的處方箋</strong>，按任一顆發藥鈕皆視為正確！發錯藥、誤發 A 藥給 B 處方或單一方向收／還錯誤仍會立即遊戲結束。</li>
       `;
@@ -353,7 +356,7 @@
       el['rules-modal-title'].textContent = '時段三（關卡三）A、B 雙窗口核對守則';
       el['rules-modal-list'].innerHTML = `
         <li><strong>本窗口為 A 窗口</strong>：領藥號改為 <code>A-01</code>～<code>A-15</code>，連處跨次可能由 B 轉 A，請以本次領藥號為準。</li>
-        <li><strong>攔截 B 窗口病人（+10 分）</strong>：持 <code>B-xx</code> 者點選請至 B 窗口領藥；發錯藥或發 A 藥給 B 病人皆直接遊戲結束！</li>
+        <li>${prankRule || '<strong>攔截 B 窗口病人（+10 分）</strong>：持 <code>B-xx</code> 者點選請至 B 窗口領藥；發錯藥或發 A 藥給 B 病人皆直接遊戲結束！'}</li>
         <li><strong>誤指正懲罰</strong>：所有對話選項只要指正失敗，領藥人都會彈出超大委屈對話框擋住桌面。</li>
       `;
     } else if (st === 2) {
