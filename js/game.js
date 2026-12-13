@@ -30,7 +30,7 @@
   function cacheDom() {
     const ids = [
       'hud-pharm-badge', 'hud-test-badge', 'hud-stage-tag', 'hud-refill', 'hud-called', 'hud-queue', 'hud-progress', 'hud-score',
-      'nav-left', 'nav-center', 'nav-right', 'btn-rules', 'btn-mute', 'btn-settings',
+      'nav-left', 'nav-center', 'nav-right', 'btn-rules', 'btn-mute', 'btn-menu', 'btn-settings',
       'viewport', 'world', 'edge-left', 'edge-right',
       'rack-title-text', 'shelf-top', 'shelf-bottom', 'rack-stocked-count', 'rack-total-stocked',
       'window-num-sign', 'window-sub-text', 'window-led-num', 'patient-avatar-wrap', 'patient-portrait', 'patient-queue-badge',
@@ -65,7 +65,7 @@
       'cfg-missing-rx', 'val-missing-rx', 'cfg-ask-slip', 'val-ask-slip', 'cfg-hidden-slip', 'val-hidden-slip',
       'cfg-wrong-win', 'val-wrong-win', 'cfg-multi-rx', 'val-multi-rx', 'cfg-diff-person', 'val-diff-person', 'cfg-stacked-rx', 'val-stacked-rx',
       'cfg-card-sum-note',
-      'btn-cfg-reset', 'btn-cfg-close', 'btn-cfg-apply', 'btn-cfg-apply-restart',
+      'btn-cfg-reset', 'btn-cfg-menu', 'btn-cfg-close', 'btn-cfg-apply', 'btn-cfg-apply-restart',
       'modal-gameover', 'gameover-subtitle', 'gameover-reason', 'btn-go-menu', 'btn-go-retry',
       'modal-summary', 'summary-title', 'summary-grade-line', 'sum-score', 'sum-perfect', 'sum-caught', 'sum-errors',
       'summary-log-list', 'btn-summary-menu', 'btn-restart', 'btn-next-stage'
@@ -487,6 +487,36 @@
   function closeSettingsModal() {
     el['modal-settings'].classList.add('hidden');
     if (state.started && !state.finished) state.paused = false;
+  }
+
+  // 結束本局並返回主畫面選單（可重新選擇時段、教學或正常／惡搞模式）
+  function returnToMenu() {
+    clearInterval(state.secondTimer);
+    clearInterval(state.trickleTimer);
+    clearTimeout(state.citationTimer);
+    clearTimeout(state.nextPatientTimer);
+    cancelActiveVoidOp();
+    if (state.heldBags.length > 0) returnHeldBagsToRack();
+    if (state.draggingDoc && state.draggingDoc.dom) state.draggingDoc.dom.classList.remove('dragging');
+    state.draggingDoc = null;
+    state.started = false;
+    state.paused = true;
+    state.finished = false;
+    state.keys.left = false;
+    state.keys.right = false;
+    state.prankUpView = false;
+    if (state.tutorial) {
+      if (global.PharmacyTutorial && typeof global.PharmacyTutorial.stop === 'function') global.PharmacyTutorial.stop();
+      state.tutorial = null;
+    }
+    if (global.PharmacyPrank && typeof global.PharmacyPrank.onReturnToMenu === 'function') {
+      global.PharmacyPrank.onReturnToMenu();
+    }
+    ['modal-settings', 'modal-rules', 'modal-gameover', 'modal-summary'].forEach((id) => {
+      if (el[id]) el[id].classList.add('hidden');
+    });
+    updateStartStagePicker(state.currentStage);
+    el['modal-start'].classList.remove('hidden');
   }
 
   // =========================== INIT & RESET ===========================
@@ -3348,6 +3378,12 @@
       const muted = AudioFX.toggleMute();
       el['btn-mute'].textContent = muted ? '靜音' : '音效';
     });
+    if (el['btn-menu']) {
+      el['btn-menu'].addEventListener('click', () => {
+        AudioFX.playClick();
+        returnToMenu();
+      });
+    }
     el['btn-settings'].addEventListener('click', () => {
       AudioFX.playClick();
       openSettingsModal();
@@ -3393,6 +3429,13 @@
       syncSettingsModalFromConfig();
     });
 
+    if (el['btn-cfg-menu']) {
+      el['btn-cfg-menu'].addEventListener('click', () => {
+        AudioFX.playClick();
+        returnToMenu();
+      });
+    }
+
     el['btn-cfg-close'].addEventListener('click', () => {
       AudioFX.playClick();
       closeSettingsModal();
@@ -3423,15 +3466,11 @@
     });
     el['btn-go-menu'].addEventListener('click', () => {
       AudioFX.playClick();
-      el['modal-gameover'].classList.add('hidden');
-      updateStartStagePicker(state.currentStage);
-      el['modal-start'].classList.remove('hidden');
+      returnToMenu();
     });
     el['btn-summary-menu'].addEventListener('click', () => {
       AudioFX.playClick();
-      el['modal-summary'].classList.add('hidden');
-      updateStartStagePicker(state.currentStage);
-      el['modal-start'].classList.remove('hidden');
+      returnToMenu();
     });
     el['btn-restart'].addEventListener('click', () => {
       AudioFX.playClick();
@@ -3498,6 +3537,7 @@
     config,
     el,
     resetGame,
+    returnToMenu,
     renderAll,
     renderHUD,
     showToast,

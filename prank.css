@@ -821,3 +821,96 @@ body.prank-rude #dialogue-bar .dlg-btn:hover:not(:disabled) {
 }
 .prank-boba-btn.show { display: inline-flex; align-items: center; gap: 3px; }
 .prank-boba-btn:hover { filter: brightness(1.18); transform: translateY(-1px); }
+
+/* 惡搞限定特殊角色徽章（外星人／橘貓／8+9／爆肝鬼） */
+.prank-special-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6b21a8, #a21caf);
+  border: 1px solid #f0abfc;
+  color: #fdf4ff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+/* 設定頁底部左側按鈕組與模式切換器 */
+.settings-footer-left { display: flex; gap: 8px; flex-wrap: wrap; }
+.settings-mode-switch {
+  display: inline-flex;
+  background: #ece7db;
+  border: 1px solid #d5cebe;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+}
+.settings-mode-switch .rx-seg-btn {
+  color: #36474d;
+  background: transparent;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+.settings-mode-switch .rx-seg-btn.active {
+  background: #2f7083;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* ---------- 對話框 ①→② 先後順序視覺引導（惡搞模式一問一答） ---------- */
+body.prank-on .prank-turn-first {
+  border-color: #1f8a5b !important;
+  box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.28), 0 8px 20px rgba(15, 58, 40, 0.25) !important;
+  animation: prank-turn-1-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.prank-on .prank-turn-first .cb-speaker::before,
+body.prank-on .prank-turn-first #bubble-pharmacist-speaker::before {
+  content: '① 先開嗆';
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #1f8a5b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  vertical-align: 1px;
+}
+body.prank-on .prank-turn-second {
+  border-color: #d94b2b !important;
+  box-shadow: 0 0 0 3px rgba(217, 75, 43, 0.3), 0 8px 22px rgba(120, 24, 12, 0.28) !important;
+  animation: prank-turn-2-in 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.prank-on .prank-turn-second .cb-speaker::before,
+body.prank-on .prank-turn-second #bubble-patient-speaker::before {
+  content: '② 回嘴';
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #d94b2b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  vertical-align: 1px;
+}
+body.prank-on .prank-turn-solo {
+  animation: prank-turn-1-in 0.24s ease-out both;
+}
+@keyframes prank-turn-1-in {
+  0% { opacity: 0.25; transform: translateY(8px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes prank-turn-2-in {
+  0% { opacity: 0.14; transform: translateY(10px) scale(0.94); filter: saturate(0.4); }
+  48% { opacity: 0.2; transform: translateY(10px) scale(0.95); filter: saturate(0.5); }
+  78% { opacity: 1; transform: translateY(-3px) scale(1.03); filter: saturate(1.1); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.prank-on .prank-turn-first,
+  body.prank-on .prank-turn-second,
+  body.prank-on .prank-turn-solo { animation: none; }
+}

@@ -60,6 +60,7 @@
       </div>
       <button id="btn-rules" class="icon-btn" type="button" title="查看本時段發藥守則">守則</button>
       <button id="btn-mute" class="icon-btn" type="button" title="切換音效">音效</button>
+      <button id="btn-menu" class="icon-btn" type="button" title="結束本局並返回主畫面選單（重新選擇模式或時段）">選單</button>
       <button id="btn-settings" class="icon-btn gear-btn" type="button" title="開啟設定與測試模式" aria-label="開啟設定">⚙</button>
     </div>
   </header>
@@ -547,6 +548,18 @@
           </div>
         </div>
 
+        <div id="cfg-prank-mode-row" class="setting-toggle-row">
+          <div>
+            <strong>選擇遊玩模式</strong>
+            <div class="setting-sub">套用並重開本關後生效（或在主畫面切換）</div>
+          </div>
+          <div class="rx-action-toggle settings-mode-switch">
+            <button id="cfg-prank-off" class="rx-seg-btn active" type="button" data-cfg-prank="off">正常版</button>
+            <button id="cfg-prank-cost" class="rx-seg-btn" type="button" data-cfg-prank="cost">惡搞（有代價）</button>
+            <button id="cfg-prank-chaos" class="rx-seg-btn" type="button" data-cfg-prank="chaos">惡搞（純搞笑）</button>
+          </div>
+        </div>
+
         <div class="setting-toggle-row">
           <div>
             <strong>開啟測試模式（Test Mode）</strong>
@@ -728,7 +741,10 @@
       </div>
 
       <div class="briefing-footer settings-footer">
-        <button id="btn-cfg-reset" class="btn-secondary" type="button">恢復預設</button>
+        <div class="settings-footer-left">
+          <button id="btn-cfg-reset" class="btn-secondary" type="button">恢復預設</button>
+          <button id="btn-cfg-menu" class="btn-secondary" type="button">結束本局回主畫面</button>
+        </div>
         <div class="settings-footer-right">
           <button id="btn-cfg-close" class="btn-secondary" type="button">取消</button>
           <button id="btn-cfg-apply" class="btn-secondary-accent" type="button">套用至本局</button>

@@ -69,6 +69,7 @@
     bobaCost: 2000,          // 請督導喝手搖飲壓公文金額
     bobaRelief: 30,          // 請喝飲料倒扣客訴
     bobaMinComplaint: 30,    // 客訴達多少且私房錢夠才亮請喝飲料按鈕
+    specialCharRate: 0.36,   // 惡搞模式特殊角色（外星人／橘貓／8+9／爆肝鬼）出現機率
     // 惡搞模式換成虛構院名（長的先換）
     branding: [
       ['臺大醫院總院', '嘴砲醫院總院'],
@@ -569,6 +570,77 @@
     family: 'img/faces/npc-family.png',
     security: 'img/faces/npc-security.png'
   };
+  // 惡搞模式限定特殊角色（不影響正常版與教學關）
+  const SPECIAL_CHARS = [
+    {
+      code: 'alien',
+      badge: '👽 火星來客',
+      speaker: '👽 外星領藥人',
+      fallback: true,
+      images: {
+        calm: 'img/faces/alien-calm.png',
+        angry: 'img/faces/alien-angry.png',
+        hit: 'img/faces/alien-hit.png'
+      },
+      openings: [
+        '地球健保真的有夠便宜，我專程開飛碟從火星下來拿三個月慢箋。',
+        '地球藥師你好，請問普拿疼對觸角發炎有效嗎？',
+        '我們母星沒有排隊這種落後制度，你直接把藥傳送進我肚子。',
+        '這張健保卡是跟地球阿伯借的啦，反正你們人類長得都一樣。'
+      ]
+    },
+    {
+      code: 'cat',
+      badge: '🐱 臭臉橘貓',
+      speaker: '🐱 橘貓領藥人',
+      fallback: true,
+      images: {
+        calm: 'img/faces/cat-calm.png',
+        angry: 'img/faces/cat-angry.png',
+        hit: 'img/faces/cat-hit.png'
+      },
+      openings: [
+        '喵！（伸出胖爪把處方箋推到櫃台邊緣，直勾勾盯著你）',
+        '喵嗚…（用看鏟屎官的鄙視眼神打量你）動作快點，本喵要午睡了。',
+        '罐頭呢？誰要吞苦藥丸，沒附肉泥我等下就把藥籃全撥下架！',
+        '喵！（面無表情盯你五秒）領藥還敢讓我等，你這個月罐頭扣一半。'
+      ]
+    },
+    {
+      code: 'gangster',
+      badge: '🕶️ 8+9 飆仔',
+      speaker: '🕶️ 8+9 領藥人',
+      fallback: true,
+      images: {
+        calm: 'img/faces/gangster-calm.png',
+        angry: 'img/faces/gangster-angry.png',
+        hit: 'img/faces/gangster-hit.png'
+      },
+      openings: [
+        '跨三小？我大哥在樓下抽菸，你發藥動作卡緊欸！',
+        '兄弟，我昨天騎勁戰犁田而已，止痛藥多包兩顆不要那麼小氣！',
+        '安怎？看我穿花襯衫叼牙籤就以為我沒繳健保費喔？',
+        '我朋友阿明就在外面顧車，你不要跟我大小聲蛤！'
+      ]
+    },
+    {
+      code: 'ghost',
+      badge: '👻 爆肝鬼魂',
+      speaker: '👻 爆肝鬼魂',
+      fallback: true,
+      images: {
+        calm: 'img/faces/ghost-calm.png',
+        angry: 'img/faces/ghost-angry.png',
+        hit: 'img/faces/ghost-hit.png'
+      },
+      openings: [
+        '我昨天加班過勞走的…但慢箋還沒領完不能去投胎…',
+        '別嚇到，我只是血壓歸零而已，醫生說降血脂藥還是要乖乖吃。',
+        '額頭這張符別幫我撕掉，撕掉我就會開始加班幫你重整藥籃…',
+        '陰間沒有健保，我趁頭七還沒到趕快回來把三個月的藥領一領。'
+      ]
+    }
+  ];
   const HIT_FACE_MS = 450;
 
   const C = PRANK_CONFIG;
@@ -1312,7 +1384,8 @@
       splats: 0, upSplats: 0, muteUntil: 0, blindUntil: 0,
       persona: 'cooperative', profile: null, resolve: 0, maxResolve: 0,
       broken: false, droppedLoot: false, intimidated: false, emboldened: false,
-      activeDispute: null, story: Story.fresh(), issueKey: null, comboCheered: false, storyDrop: false
+      activeDispute: null, story: Story.fresh(), issueKey: null, comboCheered: false, storyDrop: false,
+      specialFace: null, specialBaseKey: '', specialForced: false
     };
   }
 
@@ -1420,6 +1493,7 @@
       }
     }
     const issueHtml = iss ? `<span class="prank-up-issue">${ISSUE_META[iss].label}</span>` : '';
+    const spHtml = cur.specialFace ? `<span class="prank-special-tag">${cur.specialFace.badge}</span>` : '';
     const notoHtml = notoriety >= C.notorietyIntimidateAt ? `<span class="prank-notoriety-tag">🔥 殺氣 ${notoriety}</span>` : '';
     const stateLabel = cur.broken ? '🏳️ 已屈服' : (cur.intimidated ? '😨 嚇到發抖' : meta.label);
     const p = cur.profile;
@@ -1432,14 +1506,14 @@
     if (chip) {
       chip.className = `prank-persona-chip ${cls}`;
       chip.title = details;
-      chip.innerHTML = `<span>${characterLabel}</span>` +
+      chip.innerHTML = `${spHtml}<span>${characterLabel}</span>` +
         (iss ? `<span class="prank-resolve-pips" title="臉皮頑固值">${pips}</span>` : '') +
         notoHtml;
     }
     if (upBar) {
       upBar.className = `prank-up-persona ${cls}`;
       upBar.title = details;
-      upBar.innerHTML = `<span>${characterLabel}</span>${issueHtml}` +
+      upBar.innerHTML = `${spHtml}<span>${characterLabel}</span>${issueHtml}` +
         (iss ? `<span class="prank-resolve-pips">${pips}</span><span>${cur.resolve}/${cur.maxResolve}</span>` : '') +
         notoHtml;
     }
@@ -1689,7 +1763,9 @@
       if (key) {
         document.querySelectorAll('.prank-up-leaving').forEach(node => node.remove());
         rollPersonaForPatient();
-        const opening = R.echo || (cur.intimidated ? pick(INTIMIDATED_OPENS)
+        rollSpecialCharForPatient();
+        const spOpen = cur.specialFace ? pick(cur.specialFace.openings) : '';
+        const opening = R.echo || spOpen || (cur.intimidated ? pick(INTIMIDATED_OPENS)
           : cur.emboldened && activeIssue() ? pick(EMBOLDENED_OPENS)
           : Story.character.opening(cur.profile, cur.persona, pick));
         R.echo = '';
@@ -1748,18 +1824,51 @@
     };
     return text.replace(/\{(kin|myKin|address|streamer|sponsor|window|patientName|queueLabel)\}/g, (_, key) => values[key]);
   }
+  let lastPharmSayWall = 0;
+  function pulseBubbleClass(ids, cls, removeCls) {
+    ids.forEach((id) => {
+      const node = $(id);
+      if (!node) return;
+      if (removeCls) node.classList.remove(removeCls);
+      node.classList.remove(cls);
+      // 強制 reflow 讓重複點擊也能重新播一次先後彈出動畫
+      void node.offsetWidth;
+      node.classList.add(cls);
+    });
+  }
+  function clearTurnCue() {
+    ['bubble-pharmacist', 'prank-up-bubble-pharm', 'bubble-patient', 'prank-up-bubble-patient'].forEach((id) => {
+      const node = $(id);
+      if (node) node.classList.remove('prank-turn-first', 'prank-turn-second', 'prank-turn-solo');
+    });
+  }
   function patientSay(text, opts) {
     const s = S();
     const actual = (!opts || !opts.raw) && isMutedNow() && !text.startsWith('唔')
       ? '唔唔！〔舉牌〕' + fill(text) : fill(text);
+    const isReply = (Date.now() - lastPharmSayWall) <= 280;
     if (s && s.session && s.session.aggrieved) {
       G().setPatientBubble(actual, true, '💢 委屈的領藥人');
-      return;
+    } else {
+      const baseSpeaker = cur.specialFace ? cur.specialFace.speaker : '領藥人';
+      const label = isMutedNow() ? '🤐 被釘嘴的領藥人' : (cur.hits > 0 || cur.anger > 0 ? '💢 氣炸的' + baseSpeaker.replace(/^[^\u4e00-\u9fffA-Za-z0-9]+/, '') : baseSpeaker);
+      G().setPatientBubble(actual, false, label);
     }
-    const label = isMutedNow() ? '🤐 被釘嘴的領藥人' : (cur.hits > 0 || cur.anger > 0 ? '💢 氣炸的領藥人' : '領藥人');
-    G().setPatientBubble(actual, false, label);
+    if (isReply) {
+      pulseBubbleClass(['bubble-patient', 'prank-up-bubble-patient'], 'prank-turn-second', 'prank-turn-solo');
+    } else {
+      ['bubble-pharmacist', 'prank-up-bubble-pharm'].forEach((id) => {
+        const node = $(id);
+        if (node) node.classList.remove('prank-turn-first');
+      });
+      pulseBubbleClass(['bubble-patient', 'prank-up-bubble-patient'], 'prank-turn-solo', 'prank-turn-second');
+    }
   }
-  function pharmSay(text) { G().setPharmacistBubble(fill(text)); }
+  function pharmSay(text) {
+    lastPharmSayWall = Date.now();
+    G().setPharmacistBubble(fill(text));
+    pulseBubbleClass(['bubble-pharmacist', 'prank-up-bubble-pharm'], 'prank-turn-first');
+  }
 
   function selectWeapon(id) {
     if (!WEAPONS.some((w) => w.id === id)) id = 'fist';
@@ -3677,8 +3786,36 @@
 
   function modalOpen() { return !!document.querySelector('.modal-backdrop:not(.hidden)'); }
 
+  function rollSpecialCharForPatient() {
+    const s = S();
+    const v = s && s.currentVisit ? s.currentVisit.visual : null;
+    cur.specialFace = null;
+    cur.specialForced = false;
+    cur.specialBaseKey = v ? `${v.gender}:${!!v.elderly}` : '';
+    if (!v || PRANK_FACES.length === 0 || !C.specialCharRate) return;
+    const cfg = G() && G().config;
+    // 自動測試常用 zeroAnomalies（全異常率歸零），保留預設人類 4 角色確定性
+    if (cfg && cfg.testMode && cfg.missingCardRate === 0 && cfg.creditCardRate === 0 && cfg.mismatchCardRate === 0) return;
+    if (Math.random() < C.specialCharRate) cur.specialFace = pick(SPECIAL_CHARS);
+  }
+  function setSpecialChar(code) {
+    const s = S();
+    const v = s && s.currentVisit ? s.currentVisit.visual : null;
+    cur.specialFace = code ? (SPECIAL_CHARS.find((c) => c.code === code) || null) : null;
+    cur.specialForced = !!cur.specialFace;
+    cur.specialBaseKey = v ? `${v.gender}:${!!v.elderly}` : '';
+    faceSig = '';
+    renderPersonaUI();
+    refreshFace();
+    return cur.specialFace ? cur.specialFace.code : null;
+  }
+
   function pickFace(v) {
     if (!v) return null;
+    if (PRANK_FACES.length > 0 && cur.specialFace) {
+      const k = `${v.gender}:${!!v.elderly}`;
+      if (cur.specialForced || k === cur.specialBaseKey) return cur.specialFace;
+    }
     let best = null;
     let bestScore = -1;
     PRANK_FACES.forEach((f) => {
@@ -3799,7 +3936,7 @@
     const s = S();
     const v = s && s.currentVisit ? s.currentVisit.visual : null;
     const expr = v ? currentExpr() : null;
-    const sig = expr ? [visitKey(), v.gender, v.elderly, v.glasses, v.mask, expr, cur.blooded, PRANK_FACES.length].join('|') : '';
+    const sig = expr ? [visitKey(), v.gender, v.elderly, v.glasses, v.mask, cur.specialFace ? cur.specialFace.code : '', expr, cur.blooded, PRANK_FACES.length].join('|') : '';
     // game.js 重繪窗口時會先放回預設 SVG。即使訪客不變也要接回漫畫頭像。
     const mounted = desk.firstElementChild?.classList.contains('prank-up-facestack');
     if (sig === faceSig && (expr ? mounted : !desk.firstChild)) return;
@@ -4185,6 +4322,9 @@
       b.classList.toggle('active', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    document.querySelectorAll('#cfg-prank-mode-row [data-cfg-prank]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.cfgPrank === m);
+    });
     if (save) {
       try { global.localStorage.setItem(STORAGE_KEY, m); } catch (e) { /* file:// 下略過 */ }
     }
@@ -4208,9 +4348,25 @@
         selectMode(b.dataset.prankMode, true);
       });
     });
+    document.querySelectorAll('#cfg-prank-mode-row [data-cfg-prank]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (global.PharmacyAudio) global.PharmacyAudio.playClick();
+        selectMode(b.dataset.cfgPrank, true);
+      });
+    });
     const tut = $('pick-tutorial');
     if (tut) new MutationObserver(syncPickerWithTutorial).observe(tut, { attributes: true, attributeFilter: ['class'] });
     syncPickerWithTutorial();
+  }
+
+  function onReturnToMenu() {
+    exitUpNow();
+    eventCues = [];
+    clearLiveDispute();
+    hideBanner();
+    clearTurnCue();
+    const s = S();
+    if (s) selectMode(s.selectedPrankMode || 'off', false);
   }
 
   // ================================================================ 給 game.js 的掛勾
@@ -4378,6 +4534,7 @@
       muted: isMutedNow(),
       blinded: isBlindedNow(),
       comboCount,
+      specialChar: cur.specialFace ? cur.specialFace.code : null,
       story: { ...cur.story }, crowdWins: R.crowdWins, tips: R.tips
     };
   }
@@ -4389,6 +4546,7 @@
     lines: LINES,
     weapons: WEAPONS,
     onReset,
+    onReturnToMenu,
     onVisitDone,
     onSummary,
     summaryRows,
@@ -4403,6 +4561,8 @@
     buySupervisorBoba,
     snapStep,
     faces: PRANK_FACES,
+    specialChars: SPECIAL_CHARS,
+    setSpecialChar,
     faceExprs: FACE_EXPRS,
     pickFace,
     enterUp,
